@@ -1,13 +1,16 @@
-"""A real supplier website for the tests, on a free port, new for every test."""
+"""A real supplier website and a real, separate database for the tests. Both are new for every test."""
 
 import asyncio
+import os
 import socket
 import threading
 import time
 
+import psycopg
 import pytest
 import uvicorn
 
+from browserpilot.purchases import Book, connect, create_tables
 from browserpilot.robot import Supplier
 from supplier_site.site import create_site
 
@@ -61,3 +64,21 @@ def site():
 @pytest.fixture
 def supplier(site):
     return Supplier(site.url, "10482", "oakroom-demo")
+
+
+@pytest.fixture(scope="session")
+def database_url():
+    """An own database, so the tests never touch your purchases."""
+    main = os.environ["DATABASE_URL"]
+    with psycopg.connect(main, autocommit=True) as conn:
+        conn.execute("DROP DATABASE IF EXISTS browserpilot_test WITH (FORCE)")
+        conn.execute("CREATE DATABASE browserpilot_test")
+    return main.rpartition("/")[0] + "/browserpilot_test"
+
+
+@pytest.fixture
+def book(database_url):
+    with connect(database_url) as conn:
+        conn.execute("DROP TABLE IF EXISTS purchases")
+        create_tables(conn)
+        yield Book(conn)

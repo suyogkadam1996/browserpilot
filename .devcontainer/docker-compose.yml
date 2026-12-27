@@ -1,6 +1,6 @@
 # Two containers that start together:
 #   app -> the code, the terminal and the robot's browser
-#   db  -> PostgreSQL, for prepared orders and approvals (not used yet)
+#   db  -> PostgreSQL, for prepared purchases and approvals
 services:
   app:
     image: mcr.microsoft.com/devcontainers/python:1-3.12-bookworm

@@ -3,18 +3,32 @@
 ## Set up
 
 Open the repository in GitHub Codespaces. `.devcontainer/` installs Python 3.12, the libraries, the
-browser and PostgreSQL (not used yet). If the browser is missing: `bash scripts/install_browser.sh`
+browser and PostgreSQL. If the browser is missing: `bash scripts/install_browser.sh`
 
 ## Commands
 
 ```bash
-python scripts/supplier.py                                        # the supplier's website, port 8200
-python scripts/prepare_order.py CH-101 15 --reference ORDER-1003  # prepare one order
-python -m pytest                                                  # tests: need the browser, no AI key
+python scripts/supplier.py                                       # the supplier's website, port 8200
+python scripts/setup_database.py                                 # create the tables
+python scripts/purchase.py new CH-101 15 --reference ORDER-1003  # the robot prepares a purchase
+python scripts/purchase.py list                                  # all purchases
+python scripts/purchase.py show 501                              # one purchase, with its picture
+python scripts/purchase.py approve 501                           # approve and send
+python scripts/purchase.py reject 501 "too expensive"
+python scripts/purchase.py send 501                              # send an approved one that is still here
+python scripts/purchase.py check 501                             # did an unclear order arrive?
+python -m pytest                                                 # tests: need browser and database, no AI key
 ```
 
-Each run saves its pictures and a `report.json` in `runs/`. Exit code 0 means "ready for a person",
-1 means "stopped".
+Each run saves its pictures and a `report.json` in `runs/`. `scripts/prepare_order.py` tries out only
+the robot, without the database.
+
+## Drills
+
+```bash
+python scripts/supplier.py --lose-answers   # orders arrive, but the robot sees an error page
+python scripts/supplier.py --raise-prices   # every price is 10% higher
+```
 
 ## The supplier's website
 
@@ -26,6 +40,7 @@ website deletes all baskets and orders.
 
 | Variable | Default |
 |---|---|
+| `DATABASE_URL` | set by the dev container |
 | `SUPPLIER_URL` | `http://localhost:8200` |
 | `SUPPLIER_CUSTOMER_NO` | `10482` |
 | `SUPPLIER_PASSWORD` | `oakroom-demo` |

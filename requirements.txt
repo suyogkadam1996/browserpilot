@@ -1,6 +1,7 @@
 # Exact versions on purpose: a new release is only used after we choose it.
 playwright==1.63.0
 python-dotenv==1.2.4
+psycopg[binary]==3.3.11
 # These four are for the supplier's website.
 fastapi==0.168.5
 uvicorn==0.58.0

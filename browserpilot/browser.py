@@ -4,6 +4,9 @@
   Lock 2  Reading pages is allowed. SENDING something is only allowed to the few addresses in
           MAY_SEND_TO. "Send binding order" is not one of them, so a wrong click there does nothing.
 
+There is one key for lock 2. It opens the way for ONE single order and is then used up. The robot
+gets it only for a purchase that a person approved (purchases.py: take_key).
+
 The locks sit under the robot, not inside it. A mistake in the robot (later: a wrong idea of the
 AI) can't switch them off.
 """
@@ -14,6 +17,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Page, Route, sync_playwright
 
 MAY_SEND_TO = {"/login", "/basket/add", "/basket/clear"}
+BINDING = "/order/send"
 
 
 class LockedPage:
@@ -23,13 +27,21 @@ class LockedPage:
         self.page = page
         self.site = site.rstrip("/")
         self.refused: list[str] = []
+        self._orders_allowed = 0
         page.context.route("**/*", self._decide)
+
+    def allow_one_order(self) -> None:
+        self._orders_allowed = 1
 
     def _decide(self, route: Route) -> None:
         request = route.request
         address = urlsplit(request.url)
         if f"{address.scheme}://{address.netloc}" != self.site:
             self.refused.append(f"open another website ({address.netloc})")
+        elif request.method == "POST" and address.path == BINDING and self._orders_allowed:
+            self._orders_allowed -= 1  # used up before the order leaves: a second click is refused
+            route.continue_()
+            return
         elif request.method != "GET" and address.path not in MAY_SEND_TO:
             self.refused.append(f"send something to {address.path}")
         else:

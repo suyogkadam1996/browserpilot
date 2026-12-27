@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from browserpilot.checks import LastPage, Line, compare, read_number, read_price
+from browserpilot.checks import LastPage, Line, compare, differences, read_number, read_price
 from browserpilot.wanted import look_up
 
 WANTED = look_up("CH-101", 15, "ORDER-1003")
@@ -61,3 +61,9 @@ def test_every_difference_is_found(change, name):
 def test_a_senseless_wish_is_refused_before_the_browser_starts(sku, quantity, reference):
     with pytest.raises(ValueError):
         look_up(sku, quantity, reference)
+
+
+def test_a_change_after_the_approval_is_named():
+    now = replace(GOOD, lines=[Line("S-2040-E", 15, Decimal("52.41"))])
+    assert differences(GOOD, GOOD) == []
+    assert differences(GOOD, now) == ["lines: 15 x S-2040-E at 52.40 -> 15 x S-2040-E at 52.41"]

@@ -6,12 +6,17 @@ costs nothing and always does the same. Its weakness: it only knows the website 
 After every click it waits for the heading of the next page. Otherwise a slow website could make it
 read the previous page by mistake.
 
-It never sends the order. It fills everything in, reads the last page, takes pictures, and
-empties the basket again. When anything is not as expected, it stops and says why.
+It has three jobs:
+  prepare_order   fill everything in, read the last page, empty the basket again. Never sends.
+  send_order      the same way again, for a purchase that a person approved. Sends once.
+  look_for_order  only look in "My orders", when we don't know if an order arrived.
+
+When anything is not as expected, it stops and says why.
 """
 
 import json
 import os
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -20,7 +25,7 @@ from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import TimeoutError as TookTooLong
 
 from browserpilot.browser import LockedPage, locked_browser
-from browserpilot.checks import Check, LastPage, Line, compare, read_number, read_price
+from browserpilot.checks import Check, LastPage, Line, compare, differences, read_number, read_price
 from browserpilot.wanted import Wanted
 
 
@@ -52,10 +57,18 @@ class Report:
     steps: list[str] = field(default_factory=list)      # finished steps
     pictures: list[str] = field(default_factory=list)
     checks: list[Check] = field(default_factory=list)
-    total: str = ""
+    page: LastPage | None = None
     stopped_at: str = ""
     reason: str = ""
     notes: list[str] = field(default_factory=list)
+    changed: bool = False    # the page is not the one that was approved
+    clicked: bool = False    # the binding button was clicked: from here on it may be a real order
+    order_no: str = ""       # found in "My orders"
+    none_found: bool = False  # "My orders" was open, and our order was not there
+
+    @property
+    def total(self) -> str:
+        return f"{self.page.total} EUR" if self.page else ""
 
     @property
     def ready(self) -> bool:
@@ -69,16 +82,33 @@ class Report:
 
 def prepare_order(wanted: Wanted, supplier: Supplier, folder: Path) -> Report:
     """Fill in the order on the supplier's website and stop before the binding click."""
+    return _work(wanted, supplier, folder, Robot.walk_to_last_page)
+
+
+def send_order(wanted: Wanted, approved: LastPage, take_key: Callable[[], bool],
+               supplier: Supplier, folder: Path) -> Report:
+    """Fill in the approved order again and send it. take_key says yes only once per purchase."""
+    def job(robot: "Robot") -> None:
+        robot.walk_to_last_page()
+        robot.compare_with_approved(approved)
+        robot.send(take_key)
+        robot.find_my_order()
+    return _work(wanted, supplier, folder, job)
+
+
+def look_for_order(wanted: Wanted, supplier: Supplier, folder: Path) -> Report:
+    """Did an earlier order arrive? Changes nothing on the website."""
+    return _work(wanted, supplier, folder, Robot.find_my_order)
+
+
+def _work(wanted: Wanted, supplier: Supplier, folder: Path, job: Callable[["Robot"], None]) -> Report:
     folder.mkdir(parents=True, exist_ok=True)
     report = Report(wanted)
     with locked_browser(supplier.site) as locked:
         robot = Robot(locked, report, folder)
         try:
             robot.sign_in(supplier)
-            robot.look_at_basket()
-            robot.find_article()
-            robot.put_in_basket()
-            robot.open_last_page()
+            job(robot)
         except Stopped as problem:
             report.reason = str(problem)
         finally:
@@ -93,7 +123,14 @@ class Robot:
         self.report, self.wanted, self.folder = report, report.wanted, folder
         self.put_something_in = False
 
-    # --- The five steps ---------------------------------------------------------------
+    # --- Preparing ----------------------------------------------------------------------
+
+    def walk_to_last_page(self) -> None:
+        self.not_ordered_yet()
+        self.look_at_basket()
+        self.find_article()
+        self.put_in_basket()
+        self.open_last_page()
 
     def sign_in(self, supplier: Supplier) -> None:
         with self.step("Sign in"):
@@ -105,6 +142,12 @@ class Robot:
             self.page.get_by_text("MAIN MENU").or_(wrong).wait_for()
             if wrong.count():
                 raise Stopped("The supplier did not accept our customer number or password.")
+
+    def not_ordered_yet(self) -> None:
+        with self.step("Look in My orders"):
+            if found := self.my_orders():
+                self.report.changed = True
+                raise Stopped(f"The supplier already has an order for {self.wanted.reference}: {', '.join(found)}.")
 
     def look_at_basket(self) -> None:
         with self.step("Look at the basket"):
@@ -144,14 +187,51 @@ class Robot:
             self.page.fill("input[name=f_ref]", self.wanted.reference)
             self.page.click("input[value='Continue to order']")
             self.page.get_by_text("CHECK YOUR ORDER").wait_for()
-            last = LastPage(self.lines(), read_price(self.beside("Goods")), read_price(self.beside("Freight")),
-                            read_price(self.beside("Total")), self.beside("Delivery address"),
-                            self.beside("Your reference"))
+            last = self.report.page = LastPage(
+                self.lines(), read_price(self.beside("Goods")), read_price(self.beside("Freight")),
+                read_price(self.beside("Total")), self.beside("Delivery address"), self.beside("Your reference"))
             self.report.checks = compare(self.wanted, last)
-            self.report.total = f"{last.total} EUR"
             wrong = [c.name for c in self.report.checks if not c.ok]
             if wrong:
                 raise Stopped(f"The last page is not what we wanted. Failed: {', '.join(wrong)}.")
+
+    # --- Sending ------------------------------------------------------------------------
+
+    def compare_with_approved(self, approved: LastPage) -> None:
+        with self.step("Compare with what was approved"):
+            if changes := differences(approved, self.report.page):
+                self.report.changed = True
+                raise Stopped(f"The order changed after the approval ({'; '.join(changes)}).")
+
+    def send(self, take_key: Callable[[], bool]) -> None:
+        with self.step("Send the order"):
+            if not take_key():
+                raise Stopped("This purchase is not approved any more, or it is already being sent.")
+            self.locked.allow_one_order()
+            self.report.clicked = True
+            try:
+                self.page.click("input[value='Send binding order']")
+                self.page.get_by_text("THANK YOU FOR YOUR ORDER").wait_for()
+            except BrowserError:
+                # Never click again. The order may have arrived, and only the answer got lost.
+                self.report.notes.append("The supplier's answer was not clear, so I looked in My orders.")
+
+    def find_my_order(self) -> None:
+        """The only proof that counts: the supplier's own list of our orders."""
+        with self.step("Find the order in My orders"):
+            found = self.my_orders()
+            self.report.none_found = not found
+            if len(found) != 1:
+                raise Stopped(f"I found {len(found)} orders for {self.wanted.reference} in My orders.")
+            self.report.order_no = found[0]
+
+    def my_orders(self) -> list[str]:
+        """The supplier's numbers of all orders with our reference."""
+        self.page.goto(f"{self.locked.site}/orders")
+        table = self.page.locator("table[summary='My orders']")
+        table.or_(self.page.get_by_text("NO ORDERS")).wait_for()
+        rows = [row.locator("td").all_inner_texts() for row in table.locator("tr").all()[1:]]
+        return [cells[0].strip() for cells in rows if cells[2].strip() == self.wanted.reference]
 
     # --- Afterwards ---------------------------------------------------------------------
 

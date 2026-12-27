@@ -66,7 +66,8 @@ def euro(amount: Decimal) -> str:
     return f"{amount:,.2f}".translate(str.maketrans(",.", ".,")) + " EUR"
 
 
-def create_site() -> FastAPI:
+def create_site(lose_answers: bool = False) -> FastAPI:
+    """lose_answers: for a drill. Orders arrive, but the customer sees an error page."""
     site = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)  # an old site has no API
     pages = Jinja2Templates(directory=PAGES)
     pages.env.filters["euro"] = euro
@@ -77,6 +78,7 @@ def create_site() -> FastAPI:
     sessions: dict[str, Customer] = {}
     # The tests look in here to see what really arrived at the supplier.
     site.state.articles, site.state.customers = articles, customers
+    site.state.lose_answers = lose_answers
 
     def customer_of(request: Request) -> Customer | None:
         return sessions.get(request.cookies.get("SESSID", ""))
@@ -176,6 +178,8 @@ def create_site() -> FastAPI:
                       lines_of(customer), goods_of(customer) + FREIGHT, date.today())
         customer.orders.append(order)
         customer.basket.clear()
+        if site.state.lose_answers:
+            return HTMLResponse("<h1>502 BAD GATEWAY</h1>", 502)
         return show(request, "sent.html", order=order)
 
     @site.get("/orders")

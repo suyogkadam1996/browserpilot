@@ -1,7 +1,7 @@
 """Compare the supplier's last page with what we wanted. Plain code, no AI and no browser."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from decimal import Decimal
 
 from browserpilot.wanted import Wanted
@@ -42,6 +42,25 @@ class LastPage:
     total: Decimal
     address: str
     reference: str
+
+    @classmethod
+    def from_data(cls, data: dict) -> "LastPage":
+        """The way back from the database, where money is text."""
+        lines = [Line(line["article"], line["quantity"], Decimal(line["price"])) for line in data["lines"]]
+        return cls(lines, *(Decimal(data[name]) for name in ("goods", "freight", "total")),
+                   data["address"], data["reference"])
+
+
+def differences(approved: LastPage, now: LastPage) -> list[str]:
+    """What changed since the approval? A person approved exactly one page, not a similar one."""
+    return [f"{f.name}: {_text(getattr(approved, f.name))} -> {_text(getattr(now, f.name))}"
+            for f in fields(LastPage) if getattr(approved, f.name) != getattr(now, f.name)]
+
+
+def _text(value) -> str:
+    if isinstance(value, list):
+        return " + ".join(f"{line.quantity} x {line.article} at {line.price}" for line in value) or "nothing"
+    return str(value)
 
 
 @dataclass(frozen=True)

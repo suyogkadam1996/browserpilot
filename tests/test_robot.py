@@ -1,5 +1,6 @@
 """The robot with a real browser on the real (made-up) website."""
 
+import contextlib
 import json
 import re
 from decimal import Decimal
@@ -23,7 +24,7 @@ def test_the_order_is_prepared_but_not_sent(site, supplier, tmp_path):
     report = prepare_order(WANTED, supplier, tmp_path)
     assert report.ready, report.reason
     assert report.total == "834.00 EUR"
-    assert len(report.steps) == 5 and report.notes == []
+    assert len(report.steps) == 6 and report.notes == []
     assert all((tmp_path / picture).stat().st_size > 1000 for picture in report.pictures)
     assert site.oakroom.orders == [] and site.oakroom.basket == {}
 
@@ -159,6 +160,17 @@ def test_a_click_on_the_binding_button_does_nothing(site):
             pass  # the browser may report the refused page as an error
         assert locked.refused == ["send something to /order/send"]
     assert site.oakroom.orders == []
+
+
+def test_the_key_works_for_one_order_only(site):
+    with locked_browser(site.url) as locked:
+        walk_to_the_last_page(locked.page, site)
+        locked.allow_one_order()
+        for _ in range(2):
+            with contextlib.suppress(BrowserError):  # the second one is refused
+                locked.page.evaluate("fetch('/order/send', {method: 'POST'})")
+        assert locked.refused == ["send something to /order/send"]
+    assert len(site.oakroom.orders) == 1
 
 
 def test_a_refused_click_stops_the_robot(site, supplier, tmp_path, monkeypatch):
