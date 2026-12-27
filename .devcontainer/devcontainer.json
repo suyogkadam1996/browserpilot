@@ -1,0 +1,17 @@
+// The recipe for the cloud computer: GitHub Codespaces reads this and sets everything up.
+{
+  "name": "BrowserPilot",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "forwardPorts": [8000, 8200, 8501],
+  "portsAttributes": {
+    "8000": { "label": "Sentinel (AI gateway)", "onAutoForward": "silent" },
+    "8200": { "label": "Supplier's old website", "onAutoForward": "notify" },
+    "8501": { "label": "BrowserPilot web app", "onAutoForward": "openBrowser" }
+  },
+  "postCreateCommand": "pip install -r requirements.txt && bash scripts/install_browser.sh",
+  "customizations": {
+    "vscode": { "extensions": ["ms-python.python", "ms-python.vscode-pylance"] }
+  }
+}

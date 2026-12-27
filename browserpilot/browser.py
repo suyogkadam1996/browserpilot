@@ -1,0 +1,61 @@
+"""A browser with locks. Whatever the robot clicks, the browser itself refuses some things.
+
+  Lock 1  Only the supplier's website can be opened.
+  Lock 2  Reading pages is allowed. SENDING something is only allowed to the few addresses in
+          MAY_SEND_TO. "Send binding order" is not one of them, so a wrong click there does nothing.
+
+The locks sit under the robot, not inside it. A mistake in the robot (later: a wrong idea of the
+AI) can't switch them off.
+"""
+
+from contextlib import contextmanager
+from urllib.parse import urlsplit
+
+from playwright.sync_api import Page, Route, sync_playwright
+
+MAY_SEND_TO = {"/login", "/basket/add", "/basket/clear"}
+
+
+class LockedPage:
+    """One browser tab, plus a list of what the locks refused."""
+
+    def __init__(self, page: Page, site: str):
+        self.page = page
+        self.site = site.rstrip("/")
+        self.refused: list[str] = []
+        page.context.route("**/*", self._decide)
+
+    def _decide(self, route: Route) -> None:
+        request = route.request
+        address = urlsplit(request.url)
+        if f"{address.scheme}://{address.netloc}" != self.site:
+            self.refused.append(f"open another website ({address.netloc})")
+        elif request.method != "GET" and address.path not in MAY_SEND_TO:
+            self.refused.append(f"send something to {address.path}")
+        else:
+            route.continue_()
+            return
+        route.abort("blockedbyclient")
+
+
+@contextmanager
+def locked_browser(site: str):
+    """Open the browser for one job and always close it again."""
+    host = urlsplit(site).hostname
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(args=[
+            # Lock 1 a second time, deeper: the browser can't find the address of any other
+            # website. This also covers pages that forward the visitor somewhere else.
+            f"--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE {host}",
+            "--no-proxy-server",  # a proxy would look up addresses for us and go around the rule above
+        ])
+        try:
+            context = browser.new_context(
+                viewport={"width": 1000, "height": 700},
+                accept_downloads=False,
+                service_workers="block",  # they could send requests past our locks
+            )
+            context.set_default_timeout(5_000)  # wait at most 5 seconds for anything
+            yield LockedPage(context.new_page(), site)
+        finally:
+            browser.close()

@@ -1,0 +1,11 @@
+{% extends "frame.html" %}{% block body %}
+<p><b>ORDER BASKET</b></p>
+{% if lines %}
+{% include "lines.html" %}
+<p>Goods: {{ goods|euro }}</p>
+<form action="/order/check" method="get">
+Your reference: <input type="text" name="f_ref" size="20"> <input type="submit" value="Continue to order">
+</form><br>
+<form action="/basket/clear" method="post"><input type="submit" value="Empty basket"></form>
+{% else %}<p>THE BASKET IS EMPTY</p>{% endif %}
+{% endblock %}

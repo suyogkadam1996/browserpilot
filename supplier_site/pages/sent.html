@@ -1,0 +1,9 @@
+{% extends "frame.html" %}{% block body %}
+<p><b>THANK YOU FOR YOUR ORDER</b></p>
+<table border="1" cellspacing="0" cellpadding="4">
+<tr><td>Order no.</td><td>{{ order.number }}</td></tr>
+<tr><td>Your reference</td><td>{{ order.reference }}</td></tr>
+<tr><td>Total</td><td>{{ order.total|euro }}</td></tr>
+</table>
+<p>This order is binding.</p>
+{% endblock %}

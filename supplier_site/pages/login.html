@@ -1,0 +1,10 @@
+{% extends "frame.html" %}{% block body %}
+<p><b>DEALER SIGN IN</b></p>
+<form action="/login" method="post">
+<table border="0" cellpadding="4">
+<tr><td>Customer no.</td><td><input type="text" name="f_custno" size="12"></td></tr>
+<tr><td>Password</td><td><input type="password" name="f_pass" size="12"></td></tr>
+<tr><td></td><td><input type="submit" value="Sign in"></td></tr>
+</table>
+</form>
+{% endblock %}

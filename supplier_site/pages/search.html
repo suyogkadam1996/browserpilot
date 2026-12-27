@@ -1,0 +1,12 @@
+{% extends "frame.html" %}{% block body %}
+<p><b>ARTICLE SEARCH</b></p>
+<form action="/search" method="get">
+Article no. or text: <input type="text" name="q" size="24" value="{{ q }}"> <input type="submit" value="Search">
+</form>
+{% if found %}
+<br><table border="1" cellspacing="0" cellpadding="4" summary="Search results">
+<tr bgcolor="#EFE6C8"><th>Article no.</th><th>Text</th><th>Price</th><th>Stock</th></tr>
+{% for a in found %}<tr><td><a href="/article/{{ a.number }}">{{ a.number }}</a></td><td>{{ a.text }}</td><td align="right">{{ a.price|euro }}</td><td align="right">{{ a.stock }}</td></tr>
+{% endfor %}</table>
+{% elif q %}<p>NOTHING FOUND</p>{% endif %}
+{% endblock %}

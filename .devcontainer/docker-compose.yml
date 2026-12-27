@@ -1,0 +1,29 @@
+# Two containers that start together:
+#   app -> the code, the terminal and the robot's browser
+#   db  -> PostgreSQL, for prepared orders and approvals (not used yet)
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/python:1-3.12-bookworm
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    # Chromium needs more shared memory than Docker gives by default.
+    shm_size: "1gb"
+    environment:
+      DATABASE_URL: postgresql://browserpilot:browserpilot@db:5432/browserpilot
+    depends_on:
+      - db
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      # Local development only: this database can't be reached from the internet.
+      POSTGRES_USER: browserpilot
+      POSTGRES_PASSWORD: browserpilot
+      POSTGRES_DB: browserpilot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

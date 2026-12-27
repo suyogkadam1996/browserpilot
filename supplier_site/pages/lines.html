@@ -1,0 +1,4 @@
+<table border="1" cellspacing="0" cellpadding="4" summary="Order lines">
+<tr bgcolor="#EFE6C8"><th>Article no.</th><th>Text</th><th>Quantity</th><th>Price</th><th>Amount</th></tr>
+{% for a, pieces in lines %}<tr><td>{{ a.number }}</td><td>{{ a.text }}</td><td align="right">{{ pieces }}</td><td align="right">{{ a.price|euro }}</td><td align="right">{{ (a.price * pieces)|euro }}</td></tr>
+{% endfor %}</table>

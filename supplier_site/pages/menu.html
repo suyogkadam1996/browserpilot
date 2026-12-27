@@ -1,0 +1,10 @@
+{% extends "frame.html" %}{% block body %}
+<p><b>MAIN MENU</b></p>
+<p>Welcome, {{ customer.name }}.</p>
+<ul>
+<li><a href="/search">Article search</a></li>
+<li><a href="/basket">Order basket</a></li>
+<li><a href="/orders">My orders</a></li>
+</ul>
+<p>NOTICE: Orders are accepted through this website or by fax only.</p>
+{% endblock %}
