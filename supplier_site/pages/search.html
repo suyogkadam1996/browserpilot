@@ -1,12 +1,15 @@
-{% extends "frame.html" %}{% block body %}
-<p><b>ARTICLE SEARCH</b></p>
+{% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
+{{ parts.heading("ARTICLE SEARCH") }}
 <form action="/search" method="get">
-Article no. or text: <input type="text" name="q" size="24" value="{{ q }}"> <input type="submit" value="Search">
+Article no. or text: <input type="text" name="{{ f.search }}" size="24" value="{{ q }}"> <input type="submit" value="{{ w.search }}">
 </form>
-{% if found %}
+{% if found and look.cards %}
+{% for a in found %}<div class="card"><b>{{ a.text }}</b><br>Article no. <a href="/article/{{ a.number }}">{{ a.number }}</a>
+<div class="pair"><span>{{ w.price }}</span><b>{{ a.price|euro }}</b></div></div>{% endfor %}
+{% elif found %}
 <br><table border="1" cellspacing="0" cellpadding="4" summary="Search results">
-<tr bgcolor="#EFE6C8"><th>Article no.</th><th>Text</th><th>Price</th><th>Stock</th></tr>
+<tr bgcolor="{{ look.bar_color }}"><th>Article no.</th><th>Text</th><th>Price</th><th>Stock</th></tr>
 {% for a in found %}<tr><td><a href="/article/{{ a.number }}">{{ a.number }}</a></td><td>{{ a.text }}</td><td align="right">{{ a.price|euro }}</td><td align="right">{{ a.stock }}</td></tr>
 {% endfor %}</table>
-{% elif q %}<p>NOTHING FOUND</p>{% endif %}
+{% elif q %}<p>{{ w.nothing }}</p>{% endif %}
 {% endblock %}

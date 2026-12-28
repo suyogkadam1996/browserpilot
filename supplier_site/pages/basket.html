@@ -1,11 +1,11 @@
-{% extends "frame.html" %}{% block body %}
-<p><b>ORDER BASKET</b></p>
+{% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
+{{ parts.heading(w.basket) }}
 {% if lines %}
-{% include "lines.html" %}
-<p>Goods: {{ goods|euro }}</p>
+{{ parts.lines(lines) }}
+<p>{{ w.goods }}: {{ goods|euro }}</p>
 <form action="/order/check" method="get">
-Your reference: <input type="text" name="f_ref" size="20"> <input type="submit" value="Continue to order">
+<label>{{ w.reference }}: <input type="text" name="{{ f.reference }}" size="20"></label> <input type="submit" value="{{ w.continue }}">
 </form><br>
-<form action="/basket/clear" method="post"><input type="submit" value="Empty basket"></form>
-{% else %}<p>THE BASKET IS EMPTY</p>{% endif %}
+<form action="/basket/clear" method="post"><input type="submit" value="{{ w.remove_all }}"></form>
+{% else %}<p>{{ w.empty }}</p>{% endif %}
 {% endblock %}

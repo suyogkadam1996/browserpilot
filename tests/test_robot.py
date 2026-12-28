@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 from browserpilot.browser import locked_browser
 from browserpilot.robot import Robot, Supplier, prepare_order
 from browserpilot.wanted import look_up
-from conftest import RunningSite
+from exam.running_site import RunningSite
 
 ROOT = Path(__file__).resolve().parent.parent
 WANTED = look_up("CH-101", 15, "ORDER-1003")

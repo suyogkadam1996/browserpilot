@@ -1,0 +1,25 @@
+{# The same information, built from tables (old) or from boxes (cards). #}
+{% macro pairs(rows) %}
+{% if look.cards %}<div class="card">{% for label, value in rows %}<div class="pair"><span>{{ label }}</span><b>{{ value }}</b></div>{% endfor %}</div>
+{% else %}<table border="1" cellspacing="0" cellpadding="4">
+{% for label, value in rows %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+{% endfor %}</table>{% endif %}
+{% endmacro %}
+
+{% macro lines(rows) %}
+{% if look.cards %}{% for a, pieces in rows %}<div class="card"><b>{{ a.text }}</b><br>Article no. {{ a.number }}
+<div class="pair"><span>{{ w.price }}</span><b>{{ a.price|euro }}</b></div><div class="pair"><span>{{ w.quantity }}</span><b>{{ pieces }}</b></div></div>{% endfor %}
+{% else %}<table border="1" cellspacing="0" cellpadding="4" summary="Order lines">
+<tr bgcolor="{{ look.bar_color }}"><th>Article no.</th><th>Text</th><th>{{ w.quantity }}</th><th>Price</th><th>Amount</th></tr>
+{% for a, pieces in rows %}<tr><td>{{ a.number }}</td><td>{{ a.text }}</td><td align="right">{{ pieces }}</td><td align="right">{{ a.price|euro }}</td><td align="right">{{ (a.price * pieces)|euro }}</td></tr>
+{% endfor %}</table>{% endif %}
+{% endmacro %}
+
+{% macro message() %}
+<div style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9">
+<div style="width:380px; margin:160px auto; padding:24px; background:#FFFFFF; font-family:Verdana; font-size:14px">
+<b>News from Brettner &amp; Sons</b><p>Our workshop is closed on 6 January.</p>
+<form method="get"><button name="message_closed" value="1">Close</button></form></div></div>
+{% endmacro %}
+
+{% macro heading(text) %}{% if look.cards %}<h1>{{ text|capitalize }}</h1>{% else %}<p><b>{{ text }}</b></p>{% endif %}{% endmacro %}

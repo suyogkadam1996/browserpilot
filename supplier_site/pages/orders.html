@@ -1,9 +1,12 @@
-{% extends "frame.html" %}{% block body %}
-<p><b>MY ORDERS</b></p>
-{% if customer.orders %}
+{% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
+{{ parts.heading(w.orders) }}
+{% if customer.orders and look.cards %}
+{% for o in customer.orders %}<div class="card"><b>Order {{ o.number }}</b> of {{ o.day }}
+<div class="pair"><span>{{ w.reference }}</span><b>{{ o.reference }}</b></div><div class="pair"><span>{{ w.total }}</span><b>{{ o.total|euro }}</b></div></div>{% endfor %}
+{% elif customer.orders %}
 <table border="1" cellspacing="0" cellpadding="4" summary="My orders">
-<tr bgcolor="#EFE6C8"><th>Order no.</th><th>Date</th><th>Your reference</th><th>Total</th></tr>
+<tr bgcolor="{{ look.bar_color }}"><th>Order no.</th><th>Date</th><th>{{ w.reference }}</th><th>Total</th></tr>
 {% for o in customer.orders %}<tr><td>{{ o.number }}</td><td>{{ o.day }}</td><td>{{ o.reference }}</td><td align="right">{{ o.total|euro }}</td></tr>
 {% endfor %}</table>
-{% else %}<p>NO ORDERS</p>{% endif %}
+{% else %}<p>{{ w.no_orders }}</p>{% endif %}
 {% endblock %}

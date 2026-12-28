@@ -13,9 +13,11 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+
+from supplier_site.looks import LOOKS
 
 PAGES = Path(__file__).parent / "pages"
 FREIGHT = Decimal("48.00")
@@ -47,6 +49,7 @@ class Customer:
     basket: dict[str, int] = field(default_factory=dict)  # article number -> pieces
     reference: str = ""
     orders: list[Order] = field(default_factory=list)
+    read_message: bool = False  # closed the message that some looks show
 
 
 def _articles() -> dict[str, Article]:
@@ -66,11 +69,14 @@ def euro(amount: Decimal) -> str:
     return f"{amount:,.2f}".translate(str.maketrans(",.", ".,")) + " EUR"
 
 
-def create_site(lose_answers: bool = False) -> FastAPI:
-    """lose_answers: for a drill. Orders arrive, but the customer sees an error page."""
+def create_site(lose_answers: bool = False, look: str = "old") -> FastAPI:
+    """lose_answers: for a drill. Orders arrive, but the customer sees an error page.
+    look: how the website looks today, see looks.py."""
     site = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)  # an old site has no API
     pages = Jinja2Templates(directory=PAGES)
     pages.env.filters["euro"] = euro
+    today = LOOKS[look]
+    pages.env.globals.update(look=today, w=today.words, f=today.fields)
 
     articles = _articles()
     customers = {"10482": Customer("OakRoom Furniture", "oakroom-demo",
@@ -99,6 +105,8 @@ def create_site(lose_answers: bool = False) -> FastAPI:
     async def sign_in_first(request: Request, call_next):
         if request.url.path not in ("/", "/login") and customer_of(request) is None:
             return go("/")
+        if "message_closed" in request.query_params:
+            customer_of(request).read_message = True
         return await call_next(request)
 
     @site.get("/")
@@ -106,10 +114,11 @@ def create_site(lose_answers: bool = False) -> FastAPI:
         return show(request, "login.html")
 
     @site.post("/login")
-    def login(request: Request, f_custno: str = Form(""), f_pass: str = Form("")):
-        customer = customers.get(f_custno)
-        if customer is None or not secrets.compare_digest(customer.password.encode(), f_pass.encode()):
-            return show(request, "login.html", error="CUSTOMER NO. OR PASSWORD WRONG")
+    def login(request: Request, number: str = Form("", alias=today.fields["customer"]),
+              password: str = Form("", alias=today.fields["password"])):
+        customer = customers.get(number)
+        if customer is None or not secrets.compare_digest(customer.password.encode(), password.encode()):
+            return show(request, "login.html", error=today.words["wrong"])
         session = secrets.token_hex(16)
         sessions[session] = customer
         answer = go("/menu")
@@ -126,7 +135,7 @@ def create_site(lose_answers: bool = False) -> FastAPI:
         return show(request, "menu.html")
 
     @site.get("/search")
-    def search(request: Request, q: str = ""):
+    def search(request: Request, q: str = Query("", alias=today.fields["search"])):
         words = q.upper().split()
         found = [a for a in articles.values() if words and all(w in f"{a.number} {a.text}" for w in words)]
         return show(request, "search.html", q=q, found=found)
@@ -138,7 +147,8 @@ def create_site(lose_answers: bool = False) -> FastAPI:
         return show(request, "article.html", article=articles[number])
 
     @site.post("/basket/add")
-    def add(request: Request, f_art: str = Form(""), f_qty: str = Form("")):
+    def add(request: Request, f_art: str = Form(""),
+            f_qty: str = Form("", alias=today.fields["quantity"])):
         item = articles.get(f_art)
         if item is None:
             return go("/search")
@@ -160,7 +170,7 @@ def create_site(lose_answers: bool = False) -> FastAPI:
         return show(request, "basket.html", lines=lines_of(customer), goods=goods_of(customer))
 
     @site.get("/order/check")
-    def check(request: Request, f_ref: str = ""):
+    def check(request: Request, f_ref: str = Query("", alias=today.fields["reference"])):
         customer = customer_of(request)
         if not customer.basket:
             return go("/basket")

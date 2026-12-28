@@ -1,14 +1,9 @@
-{% extends "frame.html" %}{% block body %}
-<p><b>ARTICLE</b></p>
-<table border="1" cellspacing="0" cellpadding="4">
-<tr><td>Article no.</td><td>{{ article.number }}</td></tr>
-<tr><td>Text</td><td>{{ article.text }}</td></tr>
-<tr><td>Price per piece</td><td>{{ article.price|euro }}</td></tr>
-<tr><td>In stock</td><td>{{ article.stock }}</td></tr>
-<tr><td>Delivery time</td><td>{{ article.days }} days</td></tr>
-</table><br>
+{% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
+{{ parts.heading("ARTICLE") }}
+{{ parts.pairs([("Article no.", article.number), ("Text", article.text), (w.price, article.price|euro),
+                (w.stock, article.stock), ("Delivery time", article.days ~ " days")]) }}<br>
 <form action="/basket/add" method="post">
 <input type="hidden" name="f_art" value="{{ article.number }}">
-Quantity: <input type="text" name="f_qty" size="4"> <input type="submit" value="Put in basket">
+<label>{{ w.quantity }}: <input type="text" name="{{ f.quantity }}" size="4"></label> <input type="submit" value="{{ w.add }}">
 </form>
 {% endblock %}

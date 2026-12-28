@@ -4,7 +4,7 @@ Orders from suppliers whose website has no API. A robot signs in, finds the prod
 
 Built for **OakRoom Furniture**, a fictional shop, and **Brettner & Sons**, its fictional chair supplier with an old website. Both are made up, and the supplier's website is part of this repository.
 
-> In development. Working today: a scripted robot, approval by a person, and safe sending. Next: what happens when the supplier changes the website.
+> In development. Working today: a scripted robot, approval by a person, safe sending, and a measurement on changed websites. Next: an AI that looks at the page and finds the way when the script can't.
 
 ## What it does today
 
@@ -16,6 +16,17 @@ Built for **OakRoom Furniture**, a fictional shop, and **Brettner & Sons**, its 
 - **Orders exactly once.** Each approval is good for one click. If the answer gets lost, the robot looks in the supplier's order list instead of clicking again.
 - **Leaves no mess:** the basket is empty again afterwards, and a colleague's basket is never touched.
 - **Takes a picture of every step.**
+
+## When the website changes
+
+`scripts/measure_looks.py` lets the robot order on seven looks of the supplier's website and checks what really arrived there:
+
+| | Right | Stopped safely | Wrong orders |
+|---|---|---|---|
+| The website as it always was | 1 of 1 | 0 | **0** |
+| Six changed looks, script only | 1 of 6 | 5 | **0** |
+
+A script survives new colors, but not new button names, new hidden field names, a pop-up or a new layout. It stops then, and orders nothing wrong ([ADR 0003](docs/decisions/0003-measure-changed-websites.md)).
 
 ## Run it yourself
 
@@ -34,7 +45,8 @@ More commands: [docs/development.md](docs/development.md) · Why it exists: [cus
 
 ```
 browserpilot/    the robot, the locked browser, the checks, the purchase book
-supplier_site/   the supplier's old website; shares no code with the robot
+supplier_site/   the supplier's website and its different looks; shares no code with the robot
+exam/            measures what really arrived at the supplier
 db/              database tables
 data/            our product numbers, the supplier's numbers, price limits
 scripts/         command line

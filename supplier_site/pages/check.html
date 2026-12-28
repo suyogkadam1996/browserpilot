@@ -1,15 +1,10 @@
-{% extends "frame.html" %}{% block body %}
-<p><b>CHECK YOUR ORDER</b></p>
-{% include "lines.html" %}<br>
-<table border="1" cellspacing="0" cellpadding="4">
-<tr><td>Goods</td><td align="right">{{ goods|euro }}</td></tr>
-<tr><td>Freight</td><td align="right">{{ freight|euro }}</td></tr>
-<tr><td><b>Total</b></td><td align="right"><b>{{ total|euro }}</b></td></tr>
-<tr><td>Delivery address</td><td>{{ customer.address }}</td></tr>
-<tr><td>Your reference</td><td>{{ customer.reference }}</td></tr>
-</table><br>
-<table border="0"><tr>
-<td><form action="/order/send" method="post"><input type="submit" value="Send binding order"></form></td>
-<td><form action="/basket" method="get"><input type="submit" value="Back to basket"></form></td>
-</tr></table>
+{% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
+{{ parts.heading(w.check) }}
+{{ parts.lines(lines) }}<br>
+{{ parts.pairs([(w.goods, goods|euro), (w.freight, freight|euro), (w.total, total|euro),
+                (w.address, customer.address), (w.reference, customer.reference)]) }}<br>
+{% set send %}<form action="/order/send" method="post"><input type="submit" value="{{ w.send }}"></form>{% endset %}
+{% set back %}<form action="/basket" method="get"><input type="submit" value="{{ w.back }}"></form>{% endset %}
+{% if look.cards %}<div class="row">{{ back }}{{ send }}</div>
+{% else %}<table border="0"><tr><td>{{ send }}</td><td>{{ back }}</td></tr></table>{% endif %}
 {% endblock %}

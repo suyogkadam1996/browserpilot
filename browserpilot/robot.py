@@ -275,7 +275,9 @@ class Robot:
             self.report.stopped_at = name
             if self.locked.refused:
                 raise Stopped(f"The lock refused to {self.locked.refused[-1]}.") from problem
-            raise Stopped("I can't open the website. Is it running?") from problem
+            if "net::ERR" in str(problem):  # the browser's own words for "no connection"
+                raise Stopped("I can't open the website. Is it running?") from problem
+            raise Stopped("The page is not built as I expected. Did the website change?") from problem
         finally:
             self.take_picture(name)
 

@@ -23,6 +23,15 @@ python -m pytest                                                 # tests: need b
 Each run saves its pictures and a `report.json` in `runs/`. `scripts/prepare_order.py` tries out only
 the robot, without the database.
 
+## Changed websites
+
+```bash
+python scripts/supplier.py --look modern   # also: colors, words, hidden, popup, cards
+python scripts/measure_looks.py            # the robot orders on every look; starts its own websites
+```
+
+The looks are in `supplier_site/looks.py`.
+
 ## Drills
 
 ```bash

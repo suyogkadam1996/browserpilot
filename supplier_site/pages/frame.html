@@ -1,18 +1,44 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+{% import "parts.html" as parts with context %}
+{% set content %}{% block body %}{% endblock %}{% endset %}
+{% if look.cards %}<!DOCTYPE html>
+<html lang="en">
+<head><title>Brettner &amp; Sons</title><style>
+body { margin: 0; background: #f7f3ec; color: #2d2a26; font: 16px/1.5 Helvetica, Arial, sans-serif; }
+header { background: #7a3b2e; color: #fff; padding: 18px 40px; font-size: 22px; font-weight: bold; }
+nav { background: #fff; padding: 10px 40px; border-bottom: 1px solid #e2d9ca; }
+nav a { color: #7a3b2e; margin-right: 22px; text-decoration: none; }
+main { max-width: 640px; margin: 24px auto; }
+h1 { font-size: 26px; }
+.card { background: #fff; border: 1px solid #e2d9ca; border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; }
+.pair { display: flex; justify-content: space-between; gap: 30px; margin-top: 6px; } .pair b { text-align: right; }
+.row { display: flex; gap: 14px; }
+input { font-size: 16px; padding: 9px 12px; border: 1px solid #b9ab95; border-radius: 6px; margin: 4px 8px 10px 0; }
+input[type=submit] { background: #7a3b2e; color: #fff; border: 0; cursor: pointer; }
+footer { text-align: center; font-size: 13px; color: #756a5a; padding: 20px; }
+</style></head>
+<body><header>Brettner &amp; Sons</header>
+{% if customer %}<nav><a href="/menu">Home</a><a href="/search">Products</a><a href="/basket">{{ w.basket|capitalize }} ({{ customer.basket|length }})</a><a href="/orders">{{ w.orders|capitalize }}</a><a href="/logout">Sign out</a></nav>{% endif %}
+<main>{% if error %}<p style="color:#b00020"><b>{{ error }}</b></p>{% endif %}
+{{ content }}</main>
+<footer>Made-up company for a software demo. Prices without VAT.</footer>
+{% if look.popup and customer and not customer.read_message %}{{ parts.message() }}{% endif %}
+</body></html>
+{% else %}<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head><title>BRETTNER &amp; SONS - Dealer Order System</title></head>
-<body bgcolor="#D8D4C8" text="#000000" link="#000080" vlink="#000080">
+<body bgcolor="{{ look.page_color }}" text="#000000" link="#000080" vlink="#000080">
 <table width="760" align="center" border="1" cellspacing="0" cellpadding="6" bgcolor="#FFFFFF">
-<tr><td bgcolor="#5A3A1E"><font face="Times New Roman" color="#FFE9B0" size="5"><b>BRETTNER &amp; SONS CHAIR WORKS</b></font><br>
+<tr><td bgcolor="{{ look.title_color }}"><font face="Times New Roman" color="#FFE9B0" size="5"><b>BRETTNER &amp; SONS CHAIR WORKS</b></font><br>
 <font face="Verdana" color="#FFFFFF" size="1">DEALER ORDER SYSTEM V 2.3 - BEST VIEWED IN 800 x 600</font></td></tr>
-{% if customer %}<tr><td bgcolor="#EFE6C8"><font face="Verdana" size="1">
+{% if customer %}<tr><td bgcolor="{{ look.bar_color }}"><font face="Verdana" size="1">
 <a href="/menu">MENU</a> | <a href="/search">ARTICLE SEARCH</a> | <a href="/basket">BASKET ({{ customer.basket|length }})</a> |
 <a href="/orders">MY ORDERS</a> | <a href="/logout">SIGN OUT</a> &nbsp;&nbsp; {{ customer.name }}</font></td></tr>{% endif %}
 <tr><td height="300" valign="top"><font face="Verdana" size="2">
 {% if error %}<p><font color="#CC0000"><b>*** {{ error }} ***</b></font></p>{% endif %}
-{% block body %}{% endblock %}
+{{ content }}
 </font></td></tr>
-<tr><td bgcolor="#EFE6C8" align="center"><font face="Verdana" size="1">Made-up company for a software demo. Prices without VAT.</font></td></tr>
+<tr><td bgcolor="{{ look.bar_color }}" align="center"><font face="Verdana" size="1">Made-up company for a software demo. Prices without VAT.</font></td></tr>
 </table>
+{% if look.popup and customer and not customer.read_message %}{{ parts.message() }}{% endif %}
 </body>
-</html>
+</html>{% endif %}

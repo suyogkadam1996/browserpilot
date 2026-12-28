@@ -1,5 +1,5 @@
-{% extends "frame.html" %}{% block body %}
-<p><b>MAIN MENU</b></p>
+{% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
+{{ parts.heading(w.menu) }}
 <p>Welcome, {{ customer.name }}.</p>
 <ul>
 <li><a href="/search">Article search</a></li>
