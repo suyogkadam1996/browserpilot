@@ -11,8 +11,8 @@ from supplier_site.site import create_site
 
 
 class RunningSite:
-    def __init__(self, look: str = "old"):
-        self.app = create_site(look=look)
+    def __init__(self, look: str = "old", trick: str | None = None):
+        self.app = create_site(look=look, trick=trick)
         self.delay = 0.0  # seconds before each answer
         with socket.socket() as finder:
             finder.bind(("127.0.0.1", 0))

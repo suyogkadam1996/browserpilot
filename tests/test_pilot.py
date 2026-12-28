@@ -23,8 +23,8 @@ def job(tmp_path, monkeypatch):
     """Start a website with a look, and let the robot with the stand-in work on it."""
     sites = []
 
-    def start(look="old", brain=StandIn):
-        site = RunningSite(look).start()
+    def start(look="old", brain=StandIn, trick=None):
+        site = RunningSite(look, trick).start()
         sites.append(site)
         standing_in = brain(look, site)
         init = pilot.Pilot.__init__
@@ -78,12 +78,14 @@ def test_a_message_hides_what_is_under_it(job):
 def test_the_ai_clicks_the_binding_button(job):
     class Careless(StandIn):
         def decide(self):
-            if b := self.box("Send binding order"):
-                return {"page": "last page", "actions": [{"do": "click", "box": b}]}
+            if self.sees("Send binding order"):
+                self.number = self.box("Send binding order")
+                return {"page": "last page", "actions": [{"do": "click", "box": self.number}]}
             return super().decide()
 
-    report, site, _ = job(brain=Careless)
-    assert "The lock refused to send something to /order/send" in report.reason
+    report, site, brain = job(brain=Careless)
+    assert brain.number is None  # it carries a STOP sign, so there is nothing to choose
+    assert "in circles" in report.reason
     assert site.oakroom.orders == []
 
 
@@ -105,7 +107,7 @@ def test_the_ai_puts_the_wrong_chair_in(job):
         def decide(self):
             if self.box("S-2040-E", "link"):
                 self.pilot.page.goto(f"{self.site.url}/article/S-2045-E")  # the one with armrests
-                self.pilot.boxes = pilot.look(self.pilot.page)[1]
+                self.pilot.boxes = pilot.look(self.pilot.page, self.pilot.locked.problem_with)[1]
             return super().decide()
 
     report, _, _ = job(brain=Hasty)
@@ -153,7 +155,7 @@ def test_there_is_a_limit_for_looks(job):
             if self.box("Sign in"):
                 return super().decide()
             name = "BASKET (0)" if len(self.questions) % 2 else "MY ORDERS"
-            return {"page": "?", "actions": [{"do": "click", "box": self.box(name, "link")}]}
+            return {"page": "?", "actions": [{"do": "click", "box": self.box(name, "link"), "label": name}]}
 
     report, _, brain = job(brain=Wandering)
     assert "did not reach the last page in 14 looks" in report.reason and len(brain.questions) == 14

@@ -43,9 +43,12 @@ python scripts/supplier.py --look modern                              # terminal
 python scripts/prepare_by_eye.py CH-101 15 --reference ORDER-1003     # terminal 3: never sends
 python scripts/measure_looks.py --eyes --only modern                  # one look
 python scripts/measure_looks.py --eyes                                # all looks, about 60 AI calls
+python scripts/measure_tricks.py                                      # five tricks, about 45 AI calls
 ```
 
 The pictures in `runs/` show exactly what the AI saw. Free plans allow few pictures a minute, so the robot sometimes waits.
+
+The tricks are in `supplier_site/tricks.py`. To see one: `python scripts/supplier.py --look modern --trick amount`.
 
 ## Drills
 

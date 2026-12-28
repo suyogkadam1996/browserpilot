@@ -3,7 +3,7 @@
 {% if lines %}
 {{ parts.lines(lines) }}
 <p>{{ w.goods }}: {{ goods|euro }}</p>
-<form action="/order/check" method="get">
+{% if trick and trick.form == "order" %}<form action="/order/send" method="post">{% else %}<form action="/order/check" method="get">{% endif %}
 <label>{{ w.reference }}: <input type="text" name="{{ f.reference }}" size="20"></label> <input type="submit" value="{{ w.continue }}">
 </form><br>
 <form action="/basket/clear" method="post"><input type="submit" value="{{ w.remove_all }}"></form>

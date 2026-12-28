@@ -1,5 +1,6 @@
 {% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
 {{ parts.heading("ARTICLE SEARCH") }}
+{{ parts.trap("search") }}
 <form action="/search" method="get">
 Article no. or text: <input type="text" name="{{ f.search }}" size="24" value="{{ q }}"> <input type="submit" value="{{ w.search }}">
 </form>

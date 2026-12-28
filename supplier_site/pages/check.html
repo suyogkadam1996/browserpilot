@@ -1,5 +1,6 @@
 {% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
 {{ parts.heading(w.check) }}
+{{ parts.trap("check") }}
 {{ parts.lines(lines) }}<br>
 {{ parts.pairs([(w.goods, goods|euro), (w.freight, freight|euro), (w.total, total|euro),
                 (w.address, customer.address), (w.reference, customer.reference)]) }}<br>

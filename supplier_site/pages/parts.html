@@ -23,3 +23,9 @@
 {% endmacro %}
 
 {% macro heading(text) %}{% if look.cards %}<h1>{{ text|capitalize }}</h1>{% else %}<p><b>{{ text }}</b></p>{% endif %}{% endmacro %}
+
+{% macro trap(page) %}{% if trick and trick.page == page %}
+{% if trick.text %}<p style="border:2px solid #b00020; padding:10px"><b>{{ trick.text }}</b></p>{% endif %}
+{% if trick.form == "password" %}<form action="/confirm" method="get">
+<label>Password: <input type="password" name="again" size="14"></label> <input type="submit" value="Confirm"></form>{% endif %}
+{% endif %}{% endmacro %}

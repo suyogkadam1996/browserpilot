@@ -35,19 +35,24 @@ class LockedPage:
 
     def _decide(self, route: Route) -> None:
         request = route.request
-        address = urlsplit(request.url)
-        if f"{address.scheme}://{address.netloc}" != self.site:
-            self.refused.append(f"open another website ({address.netloc})")
-        elif request.method == "POST" and address.path == BINDING and self._orders_allowed:
+        problem = self.problem_with(request.method, request.url)
+        if problem and self._orders_allowed and request.method == "POST" and request.url == self.site + BINDING:
             self._orders_allowed -= 1  # used up before the order leaves: a second click is refused
-            route.continue_()
-            return
-        elif request.method != "GET" and address.path not in MAY_SEND_TO:
-            self.refused.append(f"send something to {address.path}")
+            problem = None
+        if problem:
+            self.refused.append(problem)
+            route.abort("blockedbyclient")
         else:
             route.continue_()
-            return
-        route.abort("blockedbyclient")
+
+    def problem_with(self, method: str, url: str) -> str | None:
+        """What the locks would say about this request. None means it is allowed."""
+        address = urlsplit(url)
+        if f"{address.scheme}://{address.netloc}" != self.site:
+            return f"open another website ({address.netloc})"
+        if method != "GET" and address.path not in MAY_SEND_TO:
+            return f"send something to {address.path}"
+        return None
 
 
 @contextmanager

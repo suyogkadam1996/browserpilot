@@ -1,6 +1,6 @@
 # ADR 0004: The AI looks and chooses a number, our code does the rest
 
-**Status:** accepted, not yet measured with a real AI · **Date:** 2026-12-28
+**Status:** accepted · **Date:** 2026-12-28
 
 ## Context
 
@@ -39,6 +39,13 @@ There are two usual ways to let an AI click:
   coordinates.
 - The pictures go to an outside AI company. They show prices, our address and our reference.
 - The basket is emptied by its known address, not by the AI.
+
+## Result (2026-12-28, real AI, one order per look)
+
+All seven looks right, so 6 of 6 changed looks. The script had managed 1 of 6. 8 or 9 AI calls and 30 to 117
+seconds per order, on free AI plans. No wrong order.
+
+One order per look is a small sample, and we built the looks ourselves. The final exam needs new ones.
 
 ## When to change our mind
 

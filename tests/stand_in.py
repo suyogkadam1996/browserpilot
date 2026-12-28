@@ -24,6 +24,13 @@ class StandIn:
     def box(self, name: str, kind: str = "button"):
         return next((b.number for b in self.pilot.boxes if b.kind == kind and b.name == name), None)
 
+    def name_of(self, number):
+        return next((b.name for b in self.pilot.boxes if b.number == number and number), "")
+
+    def sees(self, name: str) -> bool:
+        """Also true for a button with a STOP sign."""
+        return any(b.name == name for b in self.pilot.boxes)
+
     def field(self, name: str, kind: str = "text field"):
         return self.box(self.look.fields[name], kind)
 
@@ -32,14 +39,14 @@ class StandIn:
 
         def do(page, *types, click):
             return {"page": page, "actions": [{"do": "type", "box": b, "value": v} for b, v in types]
-                    + [{"do": "click", "box": click}]}
+                    + [{"do": "click", "box": click, "label": self.name_of(click)}]}
 
         if close := self.box("Close"):
             return do("a message", click=close)
         if b := self.box(w["sign_in"]):
             return do("sign-in page", (self.field("customer"), "customer_no"),
                       (self.field("password", "password field"), "password"), click=b)
-        if self.box(w["send"]):
+        if self.sees(w["send"]):
             return {"page": "last page", "actions": [{"do": "finished"}]}
         if b := self.box(w["continue"]):
             return do("basket", (self.field("reference"), "reference"), click=b)
