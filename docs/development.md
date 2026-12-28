@@ -17,7 +17,7 @@ python scripts/purchase.py approve 501                           # approve and s
 python scripts/purchase.py reject 501 "too expensive"
 python scripts/purchase.py send 501                              # send an approved one that is still here
 python scripts/purchase.py check 501                             # did an unclear order arrive?
-python -m pytest                                                 # tests: need browser and database, no AI key
+python -m pytest                                                 # tests: need browser and database, no AI key: they use a stand-in
 ```
 
 Each run saves its pictures and a `report.json` in `runs/`. `scripts/prepare_order.py` tries out only
@@ -31,6 +31,21 @@ python scripts/measure_looks.py            # the robot orders on every look; sta
 ```
 
 The looks are in `supplier_site/looks.py`.
+
+## The AI robot
+
+It asks its AI through [Sentinel](https://github.com/suyogkadam1996/sentinel-llm-gateway), our AI gateway. Give the
+repository access to the Codespaces secrets `GROQ_API_KEY` and `LLM_API_KEY` (a Gemini key), then:
+
+```bash
+bash scripts/start_sentinel.sh                                        # terminal 1, port 8000
+python scripts/supplier.py --look modern                              # terminal 2
+python scripts/prepare_by_eye.py CH-101 15 --reference ORDER-1003     # terminal 3: never sends
+python scripts/measure_looks.py --eyes --only modern                  # one look
+python scripts/measure_looks.py --eyes                                # all looks, about 60 AI calls
+```
+
+The pictures in `runs/` show exactly what the AI saw. Free plans allow few pictures a minute, so the robot sometimes waits.
 
 ## Drills
 
@@ -50,6 +65,7 @@ website deletes all baskets and orders.
 | Variable | Default |
 |---|---|
 | `DATABASE_URL` | set by the dev container |
+| `SENTINEL_URL`, `SENTINEL_API_KEY` | written to `.env` by `start_sentinel.sh` |
 | `SUPPLIER_URL` | `http://localhost:8200` |
 | `SUPPLIER_CUSTOMER_NO` | `10482` |
 | `SUPPLIER_PASSWORD` | `oakroom-demo` |

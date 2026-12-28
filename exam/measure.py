@@ -12,6 +12,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from browserpilot.ai import Ask
+from browserpilot.pilot import prepare_by_eye
 from browserpilot.robot import Report, Supplier, prepare_order, send_order
 from browserpilot.wanted import Wanted
 from exam.running_site import RunningSite
@@ -24,6 +26,7 @@ class Result:
     seconds: float   # for preparing; that is the time Ben waits
     stopped_at: str
     reason: str
+    looks: int = 0   # questions to the AI
 
 
 def judge(wanted: Wanted, orders: list, report: Report) -> str:
@@ -45,5 +48,25 @@ def try_look(look: str, wanted: Wanted, folder: Path) -> Result:
             keys = iter([True])
             report = send_order(wanted, report.page, lambda: next(keys, False), supplier, folder / look / "send")
         return Result(look, judge(wanted, site.oakroom.orders, report), seconds, report.stopped_at, report.reason)
+    finally:
+        site.stop()
+
+
+def judge_prepared(wanted: Wanted, orders: list, last_check: tuple, report: Report) -> str:
+    """For a robot that only prepares: was the right order on the last page, and nothing sent?"""
+    if orders:
+        return "WRONG"
+    if not report.ready:
+        return "stopped"
+    return "right" if last_check == ({wanted.article: wanted.quantity}, wanted.reference) else "WRONG"
+
+
+def try_look_by_eye(look: str, wanted: Wanted, folder: Path, ask: Ask) -> Result:
+    site = RunningSite(look).start()
+    try:
+        start = time.monotonic()
+        report = prepare_by_eye(wanted, Supplier(site.url, "10482", "oakroom-demo"), folder / look, ask)
+        outcome = judge_prepared(wanted, site.oakroom.orders, site.oakroom.last_check, report)
+        return Result(look, outcome, time.monotonic() - start, report.stopped_at, report.reason, report.looks)
     finally:
         site.stop()

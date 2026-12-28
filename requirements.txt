@@ -2,6 +2,9 @@
 playwright==1.63.0
 python-dotenv==1.2.4
 psycopg[binary]==3.3.11
+# These two are for the AI.
+openai==3.76.1
+pydantic==2.14.4
 # These four are for the supplier's website.
 fastapi==0.168.5
 uvicorn==0.58.0

@@ -49,6 +49,7 @@ class Customer:
     basket: dict[str, int] = field(default_factory=dict)  # article number -> pieces
     reference: str = ""
     orders: list[Order] = field(default_factory=list)
+    last_check: tuple = ()      # what the last page showed: (basket, reference)
     read_message: bool = False  # closed the message that some looks show
 
 
@@ -175,6 +176,7 @@ def create_site(lose_answers: bool = False, look: str = "old") -> FastAPI:
         if not customer.basket:
             return go("/basket")
         customer.reference = f_ref[:30]
+        customer.last_check = (dict(customer.basket), customer.reference)
         goods = goods_of(customer)
         return show(request, "check.html", lines=lines_of(customer), goods=goods,
                     freight=FREIGHT, total=goods + FREIGHT)

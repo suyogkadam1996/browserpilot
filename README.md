@@ -4,7 +4,7 @@ Orders from suppliers whose website has no API. A robot signs in, finds the prod
 
 Built for **OakRoom Furniture**, a fictional shop, and **Brettner & Sons**, its fictional chair supplier with an old website. Both are made up, and the supplier's website is part of this repository.
 
-> In development. Working today: a scripted robot, approval by a person, safe sending, and a measurement on changed websites. Next: an AI that looks at the page and finds the way when the script can't.
+> In development. Working today: a scripted robot, approval by a person, safe sending, a measurement on changed websites, and an AI robot that finds its own way by looking at the pages. It only prepares orders so far. Next: protection against wrong clicks and tricks on a page.
 
 ## What it does today
 
@@ -28,9 +28,11 @@ Built for **OakRoom Furniture**, a fictional shop, and **Brettner & Sons**, its 
 
 A script survives new colors, but not new button names, new hidden field names, a pop-up or a new layout. It stops then, and orders nothing wrong ([ADR 0003](docs/decisions/0003-measure-changed-websites.md)).
 
+The AI robot gets a picture of each page with a number on everything it can use, and answers with a number. Our code types and clicks, and checks the last page with the same rules as before ([ADR 0004](docs/decisions/0004-ai-chooses-a-number.md)). Its results with a real AI are not measured yet.
+
 ## Run it yourself
 
-Open the repository in GitHub Codespaces. No API key is needed yet.
+Open the repository in GitHub Codespaces. The script needs no API key; the AI robot needs Groq or Gemini keys ([how](docs/development.md)).
 
 ```bash
 python scripts/supplier.py                                       # terminal 1: the supplier's website
@@ -44,7 +46,7 @@ More commands: [docs/development.md](docs/development.md) · Why it exists: [cus
 ## Repository layout
 
 ```
-browserpilot/    the robot, the locked browser, the checks, the purchase book
+browserpilot/    the script robot, the AI robot, the locked browser, the checks, the purchase book
 supplier_site/   the supplier's website and its different looks; shares no code with the robot
 exam/            measures what really arrived at the supplier
 db/              database tables

@@ -64,6 +64,7 @@ class Report:
     changed: bool = False    # the page is not the one that was approved
     clicked: bool = False    # the binding button was clicked: from here on it may be a real order
     order_no: str = ""       # found in "My orders"
+    looks: int = 0           # how often an AI was asked; 0 for the script
     none_found: bool = False  # "My orders" was open, and our order was not there
 
     @property
