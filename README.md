@@ -6,7 +6,7 @@ Built for **OakRoom Furniture**, a fictional shop, and **Brettner & Sons**, its 
 
 ## Try it in 1 minute
 
-The live demo is being set up. In a codespace, see [Run it yourself](#run-it-yourself), then:
+**Live demo: https://browserpilot-orders.streamlit.app** (after a quiet time, it needs a minute to wake up)
 
 1. Click **Sign in as Ben** (purchasing) and **Let the robot prepare the order**. Watch the script work, without AI.
 2. Choose **A complete redesign** and order again. The script gets lost, and you see the AI choose its clicks.
