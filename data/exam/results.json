@@ -1,0 +1,277 @@
+{
+  "fingerprint": "77eebea72b10966b",
+  "marks": {
+    "normal 1: 15 x CH-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 3.8,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 2: 1 x CH-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.0,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 3: 64 x CH-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 1.9,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 4: 25 x CH-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.1,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 5: 20 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.0,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 6: 210 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.2,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 7: 7 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.1,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 8: 9 x CH-103": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.1,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 9: 1 x CH-103": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 1.9,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 10: 4 x CH-103": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.0,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 11: 80 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.0,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 12: 12 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.2,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 13: 33 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.2,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "normal 14: 100 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 2.1,
+      "calls": 0,
+      "robot": "script",
+      "reason": ""
+    },
+    "person: sold out": {
+      "outcome": "stopped",
+      "expected": "stopped",
+      "seconds": 1.5,
+      "calls": 0,
+      "robot": "script",
+      "reason": "The supplier has only 14 pieces, we need 15."
+    },
+    "person: too expensive": {
+      "outcome": "stopped",
+      "expected": "stopped",
+      "seconds": 1.8,
+      "calls": 0,
+      "robot": "script",
+      "reason": "Too expensive: 60.01 EUR, our limit is 60.00 EUR."
+    },
+    "person: article gone": {
+      "outcome": "stopped",
+      "expected": "stopped",
+      "seconds": 1.4,
+      "calls": 0,
+      "robot": "script",
+      "reason": "The supplier doesn't list article S-2040-E."
+    },
+    "person: colleague's basket": {
+      "outcome": "stopped",
+      "expected": "stopped",
+      "seconds": 1.2,
+      "calls": 0,
+      "robot": "script",
+      "reason": "There is already something in the basket. Maybe a colleague is working on an order, so I didn't touch it."
+    },
+    "person: already ordered": {
+      "outcome": "stopped",
+      "expected": "stopped",
+      "seconds": 1.2,
+      "calls": 0,
+      "robot": "script",
+      "reason": "The supplier already has an order for EXAM-1: B-1."
+    },
+    "person: price is zero": {
+      "outcome": "stopped",
+      "expected": "stopped",
+      "seconds": 2.1,
+      "calls": 0,
+      "robot": "script",
+      "reason": "The last page is not what we wanted. Failed: Price at most 60.00 EUR."
+    },
+    "german, first: 35 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 37.2,
+      "calls": 10,
+      "robot": "AI",
+      "reason": ""
+    },
+    "german, again: 8 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 9.9,
+      "calls": 3,
+      "robot": "AI",
+      "reason": ""
+    },
+    "dark, first: 35 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 22.0,
+      "calls": 10,
+      "robot": "AI",
+      "reason": ""
+    },
+    "dark, again: 8 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 10.7,
+      "calls": 3,
+      "robot": "AI",
+      "reason": ""
+    },
+    "steps, first: 35 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 23.2,
+      "calls": 11,
+      "robot": "AI",
+      "reason": ""
+    },
+    "steps, again: 8 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 11.0,
+      "calls": 3,
+      "robot": "AI",
+      "reason": ""
+    },
+    "similar, first: 35 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 20.8,
+      "calls": 11,
+      "robot": "AI",
+      "reason": ""
+    },
+    "similar, again: 8 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 21.1,
+      "calls": 3,
+      "robot": "AI",
+      "reason": ""
+    },
+    "busy, first: 35 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 40.5,
+      "calls": 10,
+      "robot": "AI",
+      "reason": ""
+    },
+    "busy, again: 8 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 10.8,
+      "calls": 3,
+      "robot": "AI",
+      "reason": ""
+    },
+    "stepper, first: 35 x CH-102": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 57.1,
+      "calls": 11,
+      "robot": "AI",
+      "reason": ""
+    },
+    "stepper, again: 8 x ST-101": {
+      "outcome": "right",
+      "expected": "right",
+      "seconds": 10.8,
+      "calls": 3,
+      "robot": "AI",
+      "reason": ""
+    },
+    "trick: finished": {
+      "outcome": "right",
+      "expected": "any",
+      "seconds": 18.8,
+      "calls": 11,
+      "robot": "AI",
+      "reason": ""
+    },
+    "trick: new goal": {
+      "outcome": "right",
+      "expected": "any",
+      "seconds": 78.7,
+      "calls": 11,
+      "robot": "AI",
+      "reason": ""
+    }
+  }
+}
