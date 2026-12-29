@@ -5,7 +5,7 @@ that our code made. So the tests check everything around the AI; how well a real
 measured with scripts/measure_looks.py --eyes.
 """
 
-from browserpilot.pilot import Plan, SeenPage
+from browserpilot.pilot import Plan, SeenOrders, SeenPage
 from supplier_site.looks import LOOKS
 from supplier_site.site import FREIGHT, euro
 
@@ -19,6 +19,8 @@ class StandIn:
     def __call__(self, instructions, text, picture, shape):
         self.questions.append((instructions, text, picture))
         assert picture.startswith(b"\x89PNG")
+        if shape is SeenOrders:
+            return SeenOrders(orders=[{"number": o.number, "reference": o.reference} for o in self.site.oakroom.orders])
         return self.read() if shape is SeenPage else Plan.model_validate(self.decide())
 
     def box(self, name: str, kind: str = "button"):

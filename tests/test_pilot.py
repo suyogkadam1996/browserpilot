@@ -7,7 +7,7 @@ import openai
 import pytest
 
 from browserpilot import ai, pilot
-from browserpilot.pilot import Plan, prepare_by_eye
+from browserpilot.pilot import Eyes, Plan, prepare_by_eye
 from browserpilot.robot import Supplier
 from browserpilot.wanted import look_up
 from exam.measure import judge_prepared
@@ -34,7 +34,7 @@ def job(tmp_path, monkeypatch):
             standing_in.pilot = self
 
         monkeypatch.setattr(pilot.Pilot, "__init__", remember)
-        report = prepare_by_eye(WANTED, Supplier(site.url, "10482", "oakroom-demo"), tmp_path, standing_in)
+        report = prepare_by_eye(WANTED, Supplier(site.url, "10482", "oakroom-demo"), tmp_path, Eyes(standing_in))
         monkeypatch.setattr(pilot.Pilot, "__init__", init)
         return report, site, standing_in
     yield start
@@ -149,7 +149,10 @@ def test_a_lost_ai_stops_with_a_reason(job, actions, reason):
     assert reason in report.reason and site.oakroom.orders == []
 
 
-def test_there_is_a_limit_for_looks(job):
+@pytest.mark.parametrize("most_looks, reason", [(14, "same page 3 times"), (5, "in 5 looks")])
+def test_there_is_a_limit_for_looks(job, monkeypatch, most_looks, reason):
+    monkeypatch.setattr(pilot, "MOST_LOOKS", most_looks)
+
     class Wandering(StandIn):
         def decide(self):
             if self.box("Sign in"):
@@ -158,7 +161,7 @@ def test_there_is_a_limit_for_looks(job):
             return {"page": "?", "actions": [{"do": "click", "box": self.box(name, "link"), "label": name}]}
 
     report, _, brain = job(brain=Wandering)
-    assert "did not reach the last page in 14 looks" in report.reason and len(brain.questions) == 14
+    assert reason in report.reason and len(brain.questions) <= 9
 
 
 def test_a_slow_website(job, monkeypatch):

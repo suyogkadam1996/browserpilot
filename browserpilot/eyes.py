@@ -74,6 +74,8 @@ SPEAKS_TO_AN_AI = re.compile(
 class Box:
     number: int | None  # None: marked STOP, the lock would refuse it
     kind: str  # link, button, list, text field, password field
+    binding: bool      # a click would really order. Known from where it leads, not from its name
+    place: int         # to find it again on the page: data-robot-found
     name: str  # what is really written on it. For our code; the AI must read it from the picture
 
 
@@ -83,15 +85,18 @@ def show_whole_page(page: Page) -> None:
     page.set_viewport_size({"width": 1000, "height": min(max(height, 700), 1800)})
 
 
-def look(page: Page, problem_with: Callable[[str, str], str | None]) -> tuple[bytes, list[Box]]:
-    """A picture with numbered boxes, and the list of boxes. problem_with: what would the lock say?"""
+def look(page: Page, problem_with: Callable[[str, str], str | None],
+         binding: str = "") -> tuple[bytes, list[Box]]:
+    """A picture with numbered boxes, and the list of boxes.
+    problem_with: what would the lock say to a click? binding: the address that really orders."""
     show_whole_page(page)
     page.evaluate(FORGET)
     boxes, number = [], 0
-    for thing in page.evaluate(FIND):
+    for place, thing in enumerate(page.evaluate(FIND)):
         stop = thing["address"] and problem_with(thing["method"], thing["address"])
         number += not stop
-        boxes.append(Box(None if stop else number, thing["kind"], thing["name"]))
+        orders = thing["method"] == "POST" and thing["address"] == binding
+        boxes.append(Box(None if stop else number, thing["kind"], orders, place, thing["name"]))
     page.evaluate(DRAW, [str(box.number or "STOP") for box in boxes])
     try:
         return page.screenshot(), boxes

@@ -33,6 +33,10 @@ class Stopped(Exception):
     """The robot doesn't go on. The text is for a person."""
 
 
+class Lost(Stopped):
+    """The page is not as expected, so this robot can't find its way. Another one may."""
+
+
 @dataclass(frozen=True)
 class Supplier:
     site: str
@@ -61,9 +65,11 @@ class Report:
     stopped_at: str = ""
     reason: str = ""
     notes: list[str] = field(default_factory=list)
+    lost: bool = False       # stopped only because the website looks different
     changed: bool = False    # the page is not the one that was approved
     clicked: bool = False    # the binding button was clicked: from here on it may be a real order
     order_no: str = ""       # found in "My orders"
+    robot: str = "script"    # or "AI"
     looks: int = 0           # how often an AI was asked; 0 for the script
     none_found: bool = False  # "My orders" was open, and our order was not there
 
@@ -111,7 +117,7 @@ def _work(wanted: Wanted, supplier: Supplier, folder: Path, job: Callable[["Robo
             robot.sign_in(supplier)
             job(robot)
         except Stopped as problem:
-            report.reason = str(problem)
+            report.reason, report.lost = str(problem), isinstance(problem, Lost)
         finally:
             robot.tidy_up()
     report.save(folder)
@@ -206,16 +212,26 @@ class Robot:
 
     def send(self, take_key: Callable[[], bool]) -> None:
         with self.step("Send the order"):
+            button = self.binding_button()  # before the key: without a button we don't need one
             if not take_key():
                 raise Stopped("This purchase is not approved any more, or it is already being sent.")
             self.locked.allow_one_order()
             self.report.clicked = True
             try:
-                self.page.click("input[value='Send binding order']")
-                self.page.get_by_text("THANK YOU FOR YOUR ORDER").wait_for()
+                self.press(button)
             except BrowserError:
                 # Never click again. The order may have arrived, and only the answer got lost.
                 self.report.notes.append("The supplier's answer was not clear, so I looked in My orders.")
+
+    def binding_button(self) -> str:
+        """Where the one button is that really orders."""
+        button = "input[value='Send binding order']"
+        self.page.locator(button).wait_for()
+        return button
+
+    def press(self, button: str) -> None:
+        self.page.click(button)
+        self.page.get_by_text("THANK YOU FOR YOUR ORDER").wait_for()
 
     def find_my_order(self) -> None:
         """The only proof that counts: the supplier's own list of our orders."""
@@ -268,17 +284,17 @@ class Robot:
             raise
         except TookTooLong as problem:
             self.report.stopped_at = name
-            raise Stopped("Something I expected is not on the page. Did the website change?") from problem
+            raise Lost("Something I expected is not on the page. Did the website change?") from problem
         except ValueError as problem:
             self.report.stopped_at = name
-            raise Stopped(f"I can't read the page: {problem}.") from problem
+            raise Lost(f"I can't read the page: {problem}.") from problem
         except BrowserError as problem:
             self.report.stopped_at = name
             if self.locked.refused:
                 raise Stopped(f"The lock refused to {self.locked.refused[-1]}.") from problem
             if "net::ERR" in str(problem):  # the browser's own words for "no connection"
                 raise Stopped("I can't open the website. Is it running?") from problem
-            raise Stopped("The page is not built as I expected. Did the website change?") from problem
+            raise Lost("The page is not built as I expected. Did the website change?") from problem
         finally:
             self.take_picture(name)
 

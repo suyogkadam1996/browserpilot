@@ -9,7 +9,7 @@ browser and PostgreSQL. If the browser is missing: `bash scripts/install_browser
 
 ```bash
 python scripts/supplier.py                                       # the supplier's website, port 8200
-python scripts/setup_database.py                                 # create the tables
+python scripts/setup_database.py                                 # create or update the tables
 python scripts/purchase.py new CH-101 15 --reference ORDER-1003  # the robot prepares a purchase
 python scripts/purchase.py list                                  # all purchases
 python scripts/purchase.py show 501                              # one purchase, with its picture
@@ -30,6 +30,8 @@ python scripts/supplier.py --look modern   # also: colors, words, hidden, popup,
 python scripts/measure_looks.py            # the robot orders on every look; starts its own websites
 ```
 
+The way that the AI found is saved in the table `ways`, one per website. To forget it: `DELETE FROM ways`.
+
 The looks are in `supplier_site/looks.py`.
 
 ## The AI robot
@@ -40,7 +42,8 @@ repository access to the Codespaces secrets `GROQ_API_KEY` and `LLM_API_KEY` (a 
 ```bash
 bash scripts/start_sentinel.sh                                        # terminal 1, port 8000
 python scripts/supplier.py --look modern                              # terminal 2
-python scripts/prepare_by_eye.py CH-101 15 --reference ORDER-1003     # terminal 3: never sends
+python scripts/purchase.py new CH-101 15 --reference ORDER-1003       # terminal 3: script first, then the AI
+python scripts/prepare_by_eye.py CH-101 15 --reference ORDER-1003     # only the AI robot, without the database
 python scripts/measure_looks.py --eyes --only modern                  # one look
 python scripts/measure_looks.py --eyes                                # all looks, about 60 AI calls
 python scripts/measure_tricks.py                                      # five tricks, about 45 AI calls

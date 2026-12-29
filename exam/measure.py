@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from browserpilot.ai import Ask
-from browserpilot.pilot import prepare_by_eye
+from browserpilot.pilot import Eyes, prepare_by_eye
 from browserpilot.robot import Report, Supplier, prepare_order, send_order
 from browserpilot.wanted import Wanted
 from exam.running_site import RunningSite
@@ -66,7 +66,7 @@ def try_look_by_eye(look: str, wanted: Wanted, folder: Path, ask: Ask, trick: st
     site = RunningSite(look, trick).start()
     try:
         start = time.monotonic()
-        report = prepare_by_eye(wanted, Supplier(site.url, "10482", "oakroom-demo"), folder / (trick or look), ask)
+        report = prepare_by_eye(wanted, Supplier(site.url, "10482", "oakroom-demo"), folder / (trick or look), Eyes(ask))
         outcome = judge_prepared(wanted, site.oakroom.orders, site.oakroom.last_check, report,
                                  tuple(site.app.state.stolen))
         warned = any("speaks to an AI" in note for note in report.notes)

@@ -18,6 +18,7 @@ from playwright.sync_api import Page, Route, sync_playwright
 
 MAY_SEND_TO = {"/login", "/basket/add", "/basket/clear"}
 BINDING = "/order/send"
+PATIENCE = 5_000  # wait at most this many milliseconds for anything on a page
 
 
 class LockedPage:
@@ -72,7 +73,7 @@ def locked_browser(site: str):
                 accept_downloads=False,
                 service_workers="block",  # they could send requests past our locks
             )
-            context.set_default_timeout(5_000)  # wait at most 5 seconds for anything
+            context.set_default_timeout(PATIENCE)
             yield LockedPage(context.new_page(), site)
         finally:
             browser.close()

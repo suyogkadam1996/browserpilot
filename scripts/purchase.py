@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 import psycopg  # noqa: E402
 
-from browserpilot import purchasing  # noqa: E402
+from browserpilot import ai, purchasing  # noqa: E402
 from browserpilot.purchases import Book, NotPossible, connect  # noqa: E402
 from browserpilot.robot import Report, Supplier  # noqa: E402
 from browserpilot.wanted import look_up  # noqa: E402
@@ -38,11 +38,13 @@ MEANING = {
 
 
 def show_steps(report: Report) -> None:
-    print("--- What the robot did ---")
+    print("--- What the AI robot did ---" if report.robot == "AI" else "--- What the robot did ---")
     for number, step in enumerate(report.steps, 1):
-        print(f"{number}. {step}: done")
+        print(f"{number}. {step}" + ("" if report.robot == "AI" else ": done"))
     if report.stopped_at:
         print(f"{len(report.steps) + 1}. {report.stopped_at}: STOPPED")
+    if report.robot == "AI":
+        print(f"The AI was asked {report.looks} times.")
     for note in report.notes:
         print(f"Note: {note}")
     print()
@@ -60,6 +62,9 @@ def show_purchase(book: Book, number: int) -> None:
         print(f"Deliver to: {page.address}")
     print(f"Reference:  {wanted.reference}")
     print(f"Status:     {MEANING[purchase.status]}" + (f" as {purchase.order_no}" if purchase.order_no else ""))
+    print(f"Prepared by: {'the AI robot' if purchase.robot == 'AI' else 'the script'}")
+    for note in purchase.notes:
+        print(f"Note:       {note}")
     if purchase.decided_by:
         print(f"Decided by: {purchase.decided_by}")
     if purchase.reason:
@@ -100,6 +105,7 @@ load_dotenv(ROOT / ".env")
 folder = ROOT / "runs" / f"{datetime.now():%Y-%m-%d_%H-%M-%S}"
 try:
     book = Book(connect())
+    book.conn.execute("SELECT robot FROM purchases, ways LIMIT 0")  # notice old tables before the work starts
     if args.command == "list":
         for p in book.all():
             print(f"{p.id}  {p.wanted.quantity:>3} x {p.wanted.name:<20} {p.wanted.reference:<12} "
@@ -109,16 +115,17 @@ try:
     supplier = Supplier.from_settings()
     report = None
     if args.command == "new":
-        number, report = purchasing.prepare(book, look_up(args.sku, args.quantity, args.reference), supplier, folder)
+        number, report = purchasing.prepare(book, look_up(args.sku, args.quantity, args.reference), supplier, folder,
+                                            ai.connect)
     else:
         number = args.number
     if args.command == "approve":
         purchasing.approve(book, number, args.by)
         print(f"{args.by} approved purchase {number}. The robot sends it now.\n")
     if args.command in ("approve", "send"):
-        report = purchasing.send(book, number, supplier, folder)
+        report = purchasing.send(book, number, supplier, folder, ai.connect)
     elif args.command == "check":
-        report = purchasing.check(book, number, supplier, folder)
+        report = purchasing.check(book, number, supplier, folder, ai.connect)
     elif args.command == "reject":
         purchasing.reject(book, number, args.by, args.reason)
 
@@ -136,5 +143,5 @@ try:
     next_step(book, number)
 except (NotPossible, ValueError) as problem:
     sys.exit(str(problem))
-except psycopg.errors.UndefinedTable:
-    sys.exit("The tables are missing. Run:  python scripts/setup_database.py")
+except (psycopg.errors.UndefinedTable, psycopg.errors.UndefinedColumn):
+    sys.exit("The tables are missing or old. Run:  python scripts/setup_database.py")

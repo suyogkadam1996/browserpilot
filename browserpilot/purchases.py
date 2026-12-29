@@ -39,6 +39,8 @@ class Purchase:
     decided_by: str | None
     sent_at: datetime | None
     order_no: str | None
+    robot: str            # "script" or "AI"
+    notes: list[str]      # what a person should know before deciding
 
 
 def connect(url: str | None = None) -> psycopg.Connection:
@@ -84,20 +86,31 @@ class Book:
         if row:
             raise NotPossible(f"Purchase {row['id']} already exists for {reference} ({row['status']}).")
 
+    def way(self, site: str) -> list[dict]:
+        """The way through this website that the AI found last time."""
+        row = self.conn.execute("SELECT steps FROM ways WHERE site = %s", [site]).fetchone()
+        return row["steps"] if row else []
+
     # --- Writing ------------------------------------------------------------------------
 
-    def add(self, wanted: Wanted, page: LastPage | None, picture: bytes | None, reason: str) -> int:
+    def add(self, wanted: Wanted, page: LastPage | None, picture: bytes | None, reason: str,
+            robot: str = "script", notes: list[str] | None = None) -> int:
         """Write down what the robot prepared. With a reason it is 'stopped', otherwise 'waiting'."""
         try:
             row = self.conn.execute(
-                "INSERT INTO purchases (reference, wanted, status, reason, page, picture) "
-                "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+                "INSERT INTO purchases (reference, wanted, status, reason, page, picture, robot, notes) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                 [wanted.reference, _json(wanted), "stopped" if reason else "waiting", reason,
-                 page and _json(page), picture]).fetchone()
+                 page and _json(page), picture, robot, Json(notes or [])]).fetchone()
         except psycopg.errors.UniqueViolation:
             self.refuse_a_second(wanted.reference)
             raise
         return row["id"]
+
+    def remember_way(self, site: str, steps: list[dict]) -> None:
+        self.conn.execute(
+            "INSERT INTO ways (site, steps) VALUES (%s, %s) "
+            "ON CONFLICT (site) DO UPDATE SET steps = excluded.steps, learned_at = now()", [site, Json(steps)])
 
     def decide(self, number: int, approved: bool, by: str, reason: str = "") -> None:
         self._change(number, "waiting", "approved" if approved else "rejected",
@@ -139,4 +152,4 @@ def _purchase(row: dict) -> Purchase:
     wanted = Wanted(**{**row["wanted"], "max_price": Decimal(row["wanted"]["max_price"])})
     return Purchase(row["id"], wanted, row["status"], row["reason"],
                     LastPage.from_data(row["page"]) if row["page"] else None,
-                    row["decided_by"], row["sent_at"], row["order_no"])
+                    row["decided_by"], row["sent_at"], row["order_no"], row["robot"], row["notes"])

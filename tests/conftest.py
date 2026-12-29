@@ -5,9 +5,16 @@ import os
 import psycopg
 import pytest
 
+from browserpilot import browser
 from browserpilot.purchases import Book, connect, create_tables
 from browserpilot.robot import Supplier
 from exam.running_site import RunningSite
+
+
+@pytest.fixture(autouse=True)
+def less_patience(monkeypatch):
+    """Many tests wait until the script gives up. Here the website is fast, so 2 seconds are enough."""
+    monkeypatch.setattr(browser, "PATIENCE", 2_000)
 
 
 @pytest.fixture
@@ -35,6 +42,6 @@ def database_url():
 @pytest.fixture
 def book(database_url):
     with connect(database_url) as conn:
-        conn.execute("DROP TABLE IF EXISTS purchases")
+        conn.execute("DROP TABLE IF EXISTS purchases, ways")
         create_tables(conn)
         yield Book(conn)

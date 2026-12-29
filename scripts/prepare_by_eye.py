@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from browserpilot.ai import AIUnavailable, connect  # noqa: E402
-from browserpilot.pilot import prepare_by_eye  # noqa: E402
+from browserpilot.pilot import Eyes, prepare_by_eye  # noqa: E402
 from browserpilot.robot import Supplier  # noqa: E402
 from browserpilot.wanted import look_up  # noqa: E402
 
@@ -35,7 +35,7 @@ except (ValueError, AIUnavailable) as problem:
 print(f"Wanted: {wanted.quantity} x {wanted.name}. The supplier calls it {wanted.article}.")
 print("The AI is looking. With the free AI plans this can take a few minutes.\n")
 folder = ROOT / "runs" / f"{datetime.now():%Y-%m-%d_%H-%M-%S}-eyes"
-report = prepare_by_eye(wanted, Supplier.from_settings(), folder, ask)
+report = prepare_by_eye(wanted, Supplier.from_settings(), folder, Eyes(ask))
 
 print("--- What the AI saw, and what our code did ---")
 for number, step in enumerate(report.steps, 1):
