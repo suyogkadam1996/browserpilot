@@ -70,6 +70,7 @@ class Report:
     clicked: bool = False    # the binding button was clicked: from here on it may be a real order
     order_no: str = ""       # found in "My orders"
     robot: str = "script"    # or "AI"
+    ai_down: bool = False    # no AI could be reached; says nothing about how good it is
     looks: int = 0           # how often an AI was asked; 0 for the script
     none_found: bool = False  # "My orders" was open, and our order was not there
 

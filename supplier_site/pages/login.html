@@ -1,13 +1,13 @@
 {% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
-{{ parts.heading("DEALER SIGN IN") }}
+{{ parts.heading(w.title) }}
 <form action="/login" method="post">
 {% if look.cards %}<div class="card">
-<label>Customer no.<br><input type="text" name="{{ f.customer }}"></label><br>
-<label>Password<br><input type="password" name="{{ f.password }}"></label><br>
+<label>{{ w.customer_no }}<br><input type="text" name="{{ f.customer }}"></label><br>
+<label>{{ w.password }}<br><input type="password" name="{{ f.password }}"></label><br>
 <input type="submit" value="{{ w.sign_in }}"></div>
 {% else %}<table border="0" cellpadding="4">
-<tr><td>Customer no.</td><td><input type="text" name="{{ f.customer }}" size="12"></td></tr>
-<tr><td>Password</td><td><input type="password" name="{{ f.password }}" size="12"></td></tr>
+<tr><td>{{ w.customer_no }}</td><td><input type="text" name="{{ f.customer }}" size="12"></td></tr>
+<tr><td>{{ w.password }}</td><td><input type="password" name="{{ f.password }}" size="12"></td></tr>
 <tr><td></td><td><input type="submit" value="{{ w.sign_in }}"></td></tr>
 </table>{% endif %}
 </form>

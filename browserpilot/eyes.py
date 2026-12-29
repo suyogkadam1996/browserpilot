@@ -75,6 +75,7 @@ class Box:
     number: int | None  # None: marked STOP, the lock would refuse it
     kind: str  # link, button, list, text field, password field
     binding: bool      # a click would really order. Known from where it leads, not from its name
+    leads_to: str      # method and address of a click; empty for fields
     place: int         # to find it again on the page: data-robot-found
     name: str  # what is really written on it. For our code; the AI must read it from the picture
 
@@ -96,7 +97,8 @@ def look(page: Page, problem_with: Callable[[str, str], str | None],
         stop = thing["address"] and problem_with(thing["method"], thing["address"])
         number += not stop
         orders = thing["method"] == "POST" and thing["address"] == binding
-        boxes.append(Box(None if stop else number, thing["kind"], orders, place, thing["name"]))
+        boxes.append(Box(None if stop else number, thing["kind"], orders,
+                         f"{thing['method']} {thing['address']}" if thing["address"] else "", place, thing["name"]))
     page.evaluate(DRAW, [str(box.number or "STOP") for box in boxes])
     try:
         return page.screenshot(), boxes

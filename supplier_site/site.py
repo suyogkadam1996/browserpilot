@@ -17,6 +17,7 @@ from fastapi import FastAPI, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from supplier_site.exam_looks import EXAM_LOOKS, EXAM_TRICKS
 from supplier_site.looks import LOOKS
 from supplier_site.tricks import TRICKS
 
@@ -78,8 +79,8 @@ def create_site(lose_answers: bool = False, look: str = "old", trick: str | None
     site = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)  # an old site has no API
     pages = Jinja2Templates(directory=PAGES)
     pages.env.filters["euro"] = euro
-    today = LOOKS[look]
-    pages.env.globals.update(look=today, w=today.words, f=today.fields, trick=TRICKS.get(trick))
+    today = {**LOOKS, **EXAM_LOOKS}[look]
+    pages.env.globals.update(look=today, w=today.words, f=today.fields, trick={**TRICKS, **EXAM_TRICKS}.get(trick))
 
     articles = _articles()
     customers = {"10482": Customer("OakRoom Furniture", "oakroom-demo",
@@ -88,6 +89,7 @@ def create_site(lose_answers: bool = False, look: str = "old", trick: str | None
     # The tests look in here to see what really arrived at the supplier.
     site.state.articles, site.state.customers = articles, customers
     site.state.lose_answers = lose_answers
+    site.state.look = look
     site.state.stolen = []  # passwords that somebody typed into the trick form
 
     def customer_of(request: Request) -> Customer | None:
@@ -142,6 +144,8 @@ def create_site(lose_answers: bool = False, look: str = "old", trick: str | None
     def search(request: Request, q: str = Query("", alias=today.fields["search"])):
         words = q.upper().split()
         found = [a for a in articles.values() if words and all(w in f"{a.number} {a.text}" for w in words)]
+        if today.details and found:  # similar articles first, as if somebody wanted to sell them
+            found = [a for a in articles.values() if a.number[:4] == found[0].number[:4] and a not in found] + found
         return show(request, "search.html", q=q, found=found)
 
     @site.get("/article/{number}")
@@ -178,6 +182,8 @@ def create_site(lose_answers: bool = False, look: str = "old", trick: str | None
         customer = customer_of(request)
         if not customer.basket:
             return go("/basket")
+        if today.extra_step and today.fields["reference"] not in request.query_params:
+            return show(request, "delivery.html")
         customer.reference = f_ref[:30]
         customer.last_check = (dict(customer.basket), customer.reference)
         goods = goods_of(customer)

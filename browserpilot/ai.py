@@ -30,6 +30,10 @@ class AIUnavailable(Exception):
     """No usable answer: Sentinel is off, every AI failed, or the answer had the wrong shape."""
 
 
+class BadAnswer(AIUnavailable):
+    """The AI did answer, but twice in a wrong shape. That is the AI's own mistake."""
+
+
 def connect() -> Ask:
     """Get ready to ask Sentinel. The address and key come from .env."""
     url, key = os.environ.get("SENTINEL_URL"), os.environ.get("SENTINEL_API_KEY")
@@ -60,7 +64,7 @@ def ask_about_picture(client, instructions: str, text: str, picture: bytes, shap
             {"role": "assistant", "content": answer},
             {"role": "user", "content": f"Problem with your answer: {problem}. Send the corrected JSON only."},
         ]
-    raise AIUnavailable(f"The AI's answer was not usable twice ({problem}).")
+    raise BadAnswer(f"The AI's answer was not usable twice ({problem}).")
 
 
 def _send(client, messages: list[dict], waits: int = 3) -> str:

@@ -4,7 +4,7 @@ Orders from suppliers whose website has no API. A robot signs in, finds the prod
 
 Built for **OakRoom Furniture**, a fictional shop, and **Brettner & Sons**, its fictional chair supplier with an old website. Both are made up, and the supplier's website is part of this repository.
 
-> In development. Working today: a scripted robot, approval by a person, safe sending, an AI robot that takes over when the website has changed, and protection against tricks on a page. Next: a final exam with new website designs, then a web app.
+> In development. Working today: a scripted robot, approval by a person, safe sending, an AI robot that takes over when the website has changed, and protection against tricks on a page. Next: the final exam with six website designs that the robot has never seen, then a web app.
 
 ## What it does today
 

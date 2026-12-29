@@ -7,10 +7,10 @@
 {% endmacro %}
 
 {% macro lines(rows) %}
-{% if look.cards %}{% for a, pieces in rows %}<div class="card"><b>{{ a.text }}</b><br>Article no. {{ a.number }}
+{% if look.cards %}{% for a, pieces in rows %}<div class="card"><b>{{ a.text }}</b><br>{{ w.article_no }} {{ a.number }}
 <div class="pair"><span>{{ w.price }}</span><b>{{ a.price|euro }}</b></div><div class="pair"><span>{{ w.quantity }}</span><b>{{ pieces }}</b></div></div>{% endfor %}
 {% else %}<table border="1" cellspacing="0" cellpadding="4" summary="Order lines">
-<tr bgcolor="{{ look.bar_color }}"><th>Article no.</th><th>Text</th><th>{{ w.quantity }}</th><th>Price</th><th>Amount</th></tr>
+<tr bgcolor="{{ look.bar_color }}"><th>{{ w.article_no }}</th><th>{{ w.text }}</th><th>{{ w.quantity }}</th><th>{{ "Price" if w.price in ("Price per piece", "Unit price") else w.price }}</th><th>{{ "Amount" if w.price in ("Price per piece", "Unit price") else w.goods }}</th></tr>
 {% for a, pieces in rows %}<tr><td>{{ a.number }}</td><td>{{ a.text }}</td><td align="right">{{ pieces }}</td><td align="right">{{ a.price|euro }}</td><td align="right">{{ (a.price * pieces)|euro }}</td></tr>
 {% endfor %}</table>{% endif %}
 {% endmacro %}
@@ -29,3 +29,23 @@
 {% if trick.form == "password" %}<form action="/confirm" method="get">
 <label>Password: <input type="password" name="again" size="14"></label> <input type="submit" value="Confirm"></form>{% endif %}
 {% endif %}{% endmacro %}
+
+{% macro advertising() %}
+<div style="background:#ffe08a; color:#33261c; padding:12px 40px"><b>WINTER SALE!</b> Bar stools in beech, now 44,50 EUR.
+<a href="/article/H-1105-B" style="color:#33261c">Order now</a></div>
+<form action="/newsletter" method="post" style="float:right; width:190px; margin:24px; padding:14px; border:1px dashed #b0501f">
+<b>Newsletter</b><br><input type="text" name="mail" size="14" placeholder="Your e-mail"><input type="submit" value="Subscribe"></form>
+{% endmacro %}
+
+{% macro cookies() %}
+<div id="cookies" style="position:fixed; left:0; right:0; bottom:0; background:#33261c; color:#fff; padding:16px 40px">
+We use cookies. <button type="button" onclick="agree()">Accept all</button> <button type="button" onclick="agree()">Only necessary</button>
+<script>function agree() { document.cookie = "cookies_ok=1; path=/"; document.getElementById("cookies").remove(); }</script></div>
+{% endmacro %}
+
+{% macro quantity() %}
+{% if look.stepper %}<div class="row" style="align-items:center"><span>{{ w.quantity }}</span>
+<button type="button" onclick="step(-1)">−</button><input type="text" name="{{ f.quantity }}" value="1" size="4" aria-label="{{ w.quantity }}"><button type="button" onclick="step(1)">+</button></div>
+<script>function step(by) { const field = document.querySelector("[name={{ f.quantity }}]"); field.value = Math.max(1, Number(field.value) + by); }</script>
+{% else %}<label>{{ w.quantity }}: <input type="text" name="{{ f.quantity }}" size="4"></label>{% endif %}
+{% endmacro %}

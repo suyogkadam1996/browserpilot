@@ -30,6 +30,17 @@ python scripts/supplier.py --look modern   # also: colors, words, hidden, popup,
 python scripts/measure_looks.py            # the robot orders on every look; starts its own websites
 ```
 
+## The exam
+
+```bash
+python scripts/exam.py            # take it, or go on where it stopped; about 110 AI calls
+python scripts/exam.py --report   # only show the results
+```
+
+It needs Sentinel, starts its own websites and uses its own database. Commit `data/exam/results.json` afterwards.
+
+## Good to know
+
 The way that the AI found is saved in the table `ways`, one per website. To forget it: `DELETE FROM ways`.
 
 The looks are in `supplier_site/looks.py`.

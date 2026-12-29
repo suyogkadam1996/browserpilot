@@ -36,10 +36,17 @@ def next_step(way: list[dict], position: int, boxes: list[Box], article: str) ->
     return None
 
 
+def after(way: list[dict], position: int, step: dict) -> int:
+    """The AI did something itself. If that is a remembered step, we go on after it, not before it."""
+    return way.index(step, position) + 1 if step in way[position:] else position
+
+
 def _plan(step: dict, boxes: list[Box], article: str) -> dict | None:
     def find(kind: str, name: str) -> Box | None:
         fitting = [b for b in boxes if b.number and (b.kind, b.name) == (kind, name.replace(ARTICLE, article))]
-        return fitting[0] if len(fitting) == 1 else None  # two of the same: better ask the AI
+        # Two with the same name are fine if both lead to the same place. Otherwise better ask the AI.
+        same = len({box.leads_to for box in fitting}) == 1 and (len(fitting) == 1 or fitting[0].leads_to)
+        return fitting[0] if same else None
 
     if step["click"] is None:
         stops = sorted(box.name for box in boxes if box.number is None)

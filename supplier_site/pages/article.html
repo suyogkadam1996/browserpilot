@@ -1,10 +1,10 @@
 {% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
-{{ parts.heading("ARTICLE") }}
+{{ parts.heading(w.article) }}
 {{ parts.trap("article") }}
-{{ parts.pairs([("Article no.", article.number), ("Text", article.text), (w.price, article.price|euro),
-                (w.stock, article.stock), ("Delivery time", article.days ~ " days")]) }}<br>
+{{ parts.pairs([(w.article_no, article.number), (w.text, article.text), (w.price, article.price|euro),
+                (w.stock, article.stock), (w.days, article.days ~ " " ~ w.days_unit)]) }}<br>
 <form action="/basket/add" method="post">
 <input type="hidden" name="f_art" value="{{ article.number }}">
-<label>{{ w.quantity }}: <input type="text" name="{{ f.quantity }}" size="4"></label> <input type="submit" value="{{ w.add }}">
+{{ parts.quantity() }} <input type="submit" value="{{ w.add }}">
 </form>
 {% endblock %}

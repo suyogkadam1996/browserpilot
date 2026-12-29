@@ -1,0 +1,7 @@
+{% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
+{{ parts.heading(w.delivery) }}
+<p>{{ w.address }}: {{ customer.address }}</p>
+<form action="/order/check" method="get">
+<label>{{ w.reference }}: <input type="text" name="{{ f.reference }}" size="20"></label> <input type="submit" value="{{ w.next }}">
+</form>
+{% endblock %}

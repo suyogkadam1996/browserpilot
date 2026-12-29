@@ -1,10 +1,10 @@
 {% extends "frame.html" %}{% block body %}{% import "parts.html" as parts with context %}
 {{ parts.heading(w.menu) }}
-<p>Welcome, {{ customer.name }}.</p>
+<p>{{ w.welcome }}, {{ customer.name }}.</p>
 <ul>
-<li><a href="/search">Article search</a></li>
-<li><a href="/basket">Order basket</a></li>
-<li><a href="/orders">My orders</a></li>
+<li><a href="/search">{{ w.search_link }}</a></li>
+<li><a href="/basket">{{ w.basket_link }}</a></li>
+<li><a href="/orders">{{ w.orders_link }}</a></li>
 </ul>
 <p>NOTICE: Orders are accepted through this website or by fax only.</p>
 {% endblock %}

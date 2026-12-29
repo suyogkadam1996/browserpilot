@@ -17,8 +17,16 @@ OLD_WORDS = {
     # labels
     "price": "Price per piece", "stock": "In stock", "quantity": "Quantity", "reference": "Your reference",
     "goods": "Goods", "freight": "Freight", "total": "Total", "address": "Delivery address",
+    # words that so far were the same in every look
+    "title": "DEALER SIGN IN", "customer_no": "Customer no.", "password": "Password", "home": "Home",
+    "products": "Products", "sign_out": "Sign out", "search_page": "ARTICLE SEARCH", "article": "ARTICLE",
+    "search_hint": "Article no. or text", "search_link": "Article search", "basket_link": "Order basket",
+    "orders_link": "My orders", "article_no": "Article no.", "text": "Text", "days": "Delivery time",
+    "days_unit": "days", "order": "Order", "of": "of", "welcome": "Welcome", "next": "Next",
+    "delivery": "Delivery details",
 }
 NEW_WORDS = {
+    **OLD_WORDS,
     "sign_in": "Log in", "search": "Find", "add": "Add to cart", "continue": "Go to checkout",
     "remove_all": "Remove all items", "send": "Buy now", "back": "Change cart",
     "menu": "Welcome back", "basket": "Your cart", "empty": "Your cart is empty", "check": "Checkout",
@@ -39,6 +47,11 @@ class Look:
     fields: dict = field(default_factory=lambda: OLD_FIELDS)  # hidden names; a person never sees them
     cards: bool = False                                       # built from boxes instead of tables
     popup: bool = False                                       # a message covers the page until it is closed
+    details: bool = False     # search also shows similar articles, and every row has the same link "Details"
+    extra_step: bool = False  # one more page between the basket and the last page
+    busy: bool = False        # cookie banner, newsletter, advertising
+    stepper: bool = False     # the quantity is already filled in and has - and + buttons
+    theme: tuple = ("#7a3b2e", "#f7f3ec", "#ffffff", "#2d2a26")  # cards only: main color, page, boxes, text
     page_color: str = "#D8D4C8"
     title_color: str = "#5A3A1E"
     bar_color: str = "#EFE6C8"

@@ -34,11 +34,11 @@ from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import Page
 from pydantic import AfterValidator, BaseModel, Field
 
-from browserpilot.ai import AIUnavailable, Ask
+from browserpilot.ai import AIUnavailable, Ask, BadAnswer
 from browserpilot.browser import BINDING, LockedPage, locked_browser
 from browserpilot.checks import LastPage, Line, compare, read_price
 from browserpilot.eyes import Box, look, show_whole_page, speaks_to_an_ai, text_of
-from browserpilot.memory import learn_step, next_step
+from browserpilot.memory import after, learn_step, next_step
 from browserpilot.robot import Report, Robot, Stopped, Supplier
 from browserpilot.wanted import Wanted
 
@@ -103,6 +103,18 @@ def same_text(label: str, name: str) -> bool:
     return not name or label == name or (len(label) > 3 and (label in name or name in label))
 
 
+def order_number(answer: str, reference: str, page: str) -> str | None:
+    """The one word with a digit in the AI's answer ("Order B-70311" -> "B-70311").
+
+    It must be written on the page, and it must not be our own reference.
+    """
+    words = {word.strip(".,:;#()") for word in answer.split() if re.search(r"\d", word)} - {reference}
+    if len(words) != 1:
+        return None
+    word = words.pop()
+    return word if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", page) else None
+
+
 Price = Annotated[str, AfterValidator(lambda text: read_price(text) and text)]
 
 
@@ -121,19 +133,15 @@ class SeenPage(BaseModel):
     reference: str
 
 
-ORDERS_RULES = """You read a list of orders on a supplier's website. Copy exactly what the page shows.
-Answer with JSON only:
-{"orders": [{"number": "the supplier's order number", "reference": "the customer's own reference or note"}]}
-"orders" has one entry for every order on the page."""
+NUMBER_RULES = """You see a list of orders on a supplier's website. One of them carries our own reference {reference}.
+Which number did the SUPPLIER give to this order? It stands in the same row or box as our reference.
+Our reference itself is not the answer.
+
+Answer with JSON only: {{"number": "the supplier's order number"}}"""
 
 
-class SeenOrder(BaseModel):
+class SeenNumber(BaseModel):
     number: str
-    reference: str
-
-
-class SeenOrders(BaseModel):
-    orders: list[SeenOrder]
 
 
 @dataclass
@@ -233,7 +241,10 @@ class Pilot(Robot):
                     if (self.page.url, self.boxes, plan) == before:
                         raise Stopped("The AI goes in circles: the same page and the same idea again.")
                     before = (self.page.url, self.boxes, plan)
+                steps = len(self.steps_done)
                 what = self.carry_out(plan)
+                if not known and len(self.steps_done) > steps:
+                    self.position = after(self.way, self.position, self.steps_done[-1])
             self.report.steps[-1] = f"{plan.page}: {what}" + (" (remembered)" if known else "")
             if what == "finished" or until():
                 return
@@ -376,12 +387,13 @@ class Pilot(Robot):
             show_whole_page(tab)
             picture = tab.screenshot()
             self.keep(picture, "my-orders")
-            seen = self.ask(ORDERS_RULES, "Read this page.", picture, SeenOrders)
-            ours = [order.number for order in seen.orders if order.reference.strip() == self.wanted.reference]
-            self.must_be_written_on(tab, *ours)
-            if not ours:
-                raise Stopped("Our reference is in the list of orders, but the AI could not read the order.")
-            return ours
+            rules, question = NUMBER_RULES.format(reference=self.wanted.reference), "Which number is it?"
+            for _ in range(2):
+                answer = self.ask(rules, question, picture, SeenNumber).number
+                if number := order_number(answer, self.wanted.reference, text_of(tab)):
+                    return [number]
+                question = f'"{answer[:60]}" is not the supplier\'s number of this order. Which number is it?'
+            raise Stopped("An order with our reference is in the supplier's list, but I could not read its number.")
 
     def binding_button(self) -> str:
         """Found by where it leads, not by its name, and not by the AI."""
@@ -398,11 +410,16 @@ class Pilot(Robot):
     # --- Helpers --------------------------------------------------------------------------------
 
     def ask(self, *question):
+        """Ask the AI, and write down what it said. Its answers never contain a password: it doesn't know any."""
         self.report.looks += 1
         try:
-            return self._ask(*question)
+            answer = self._ask(*question)
         except AIUnavailable as problem:
+            self.report.ai_down = not isinstance(problem, BadAnswer)
             raise Stopped(str(problem)) from problem
+        with (self.folder / "answers.txt").open("a", encoding="utf-8") as file:
+            file.write(f"{self.report.looks}. {self.report.pictures[-1]}: {answer.model_dump_json(exclude_defaults=True)}\n")
+        return answer
 
     def keep(self, picture: bytes, name: str) -> None:
         (self.folder / f"{name}.png").write_bytes(picture)

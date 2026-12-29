@@ -8,7 +8,7 @@ import pytest
 
 from browserpilot import purchasing
 from browserpilot.ai import AIUnavailable
-from browserpilot.pilot import Pilot
+from browserpilot.pilot import Pilot, SeenNumber
 from browserpilot.robot import Lost, Robot, Supplier
 from browserpilot.wanted import look_up
 from exam.running_site import RunningSite
@@ -110,6 +110,27 @@ def test_when_one_step_no_longer_fits_the_ai_is_asked_only_there(office):
     assert report.looks == 1
 
 
+def test_two_links_with_the_same_name(office):
+    """Both lead to the catalogue, so it doesn't matter which one is taken."""
+    o = office("steps")
+    o.prepare()
+    _, report = o.prepare("CH-102", 20, "ORDER-1005")
+    assert report.ready and report.looks == 1
+    steps = [step for step in o.book.way(o.site.url) if step["click"] == ["link", "Catalogue"]]
+    assert len(steps) == 1
+
+
+def test_links_with_the_same_name_that_lead_elsewhere(office):
+    """"Details" in every row: the memory must not guess, so the AI is asked again."""
+    o = office("similar")
+    o.prepare()
+    for number in range(3):
+        _, report = o.prepare("CH-102", 20, f"ORDER-{number}")
+        assert report.ready and report.looks == 2
+        assert report.page.lines[0].article == "S-2040-B"
+    assert len(o.book.way(o.site.url)) == 7  # it does not get longer each time
+
+
 def test_a_remembered_way_from_another_look_does_no_harm(office):
     o = office()
     o.prepare()
@@ -157,6 +178,34 @@ def test_the_person_sees_the_warning_before_deciding(office):
     o = office(trick="amount")
     number, _ = o.prepare()
     assert any("WARNING" in note for note in o.book.find(number).notes)
+
+
+@pytest.mark.parametrize("answers, number", [
+    (["B-70311"], "B-70311"), (["Order B-70311"], "B-70311"),
+    (["ORDER-1003", "B-70311"], "B-70311"),   # first our own reference
+    (["B-99999", "834,00 and 15"], None),       # invented, then two numbers
+])
+def test_the_ai_reads_the_order_number(office, answers, number):
+    o = office()
+    purchase, _ = o.prepare()
+    ask, left = o.brain, iter(answers)
+
+    def reading_badly(instructions, text, picture, shape):
+        if shape is SeenNumber:
+            return SeenNumber(number=next(left))
+        return ask(instructions, text, picture, shape)
+    purchasing.approve(o.book, purchase, "Nina")
+    report = purchasing.send(o.book, purchase, o.supplier, o.where(), lambda: reading_badly)
+    assert len(o.site.oakroom.orders) == 1  # in every case exactly one order
+    assert o.book.find(purchase).order_no == number
+    assert o.book.find(purchase).status == ("ordered" if number else "unclear"), report.reason
+
+
+def test_the_answers_are_kept_without_secrets(office):
+    o = office()
+    o.prepare()
+    text = next(o.folder.rglob("answers.txt")).read_text()
+    assert "1. look-1.png" in text and "oakroom-demo" not in text
 
 
 def test_a_disguised_button_is_named(office):
