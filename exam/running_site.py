@@ -1,4 +1,4 @@
-"""Start a supplier website inside this program, on a free port. For the tests and measurements."""
+"""Start a supplier website inside this program, on a free port. For the tests, the measurements and the web app."""
 
 import asyncio
 import socket
@@ -35,6 +35,12 @@ class RunningSite:
                 raise RuntimeError("The supplier's website did not start.")
             time.sleep(0.02)
         return self
+
+    def change(self, look: str, trick: str | None = None) -> None:
+        """The same shop with its orders, at the same address, looks different from now on."""
+        old = self.app.state
+        self.app = create_site(look=look, trick=trick, shop=(old.articles, old.customers))
+        self.oakroom.read_message = False
 
     def stop(self) -> None:
         self._server.should_exit = True

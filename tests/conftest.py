@@ -42,6 +42,6 @@ def database_url():
 @pytest.fixture
 def book(database_url):
     with connect(database_url) as conn:
-        conn.execute("DROP TABLE IF EXISTS purchases, ways")
+        conn.execute("DROP TABLE IF EXISTS purchases, ways, users")
         create_tables(conn)
         yield Book(conn)

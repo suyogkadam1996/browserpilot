@@ -20,7 +20,3 @@ CREATE TABLE IF NOT EXISTS purchases (
         OR (decided_by IS NOT NULL AND decided_at IS NOT NULL AND page IS NOT NULL)),
     CONSTRAINT ordered_has_a_number CHECK (status <> 'ordered' OR order_no IS NOT NULL)
 );
-
--- The same need can't be bought twice. After "stopped" or "rejected" it may be prepared again.
-CREATE UNIQUE INDEX IF NOT EXISTS one_purchase_per_reference
-    ON purchases (reference) WHERE status NOT IN ('stopped', 'rejected');

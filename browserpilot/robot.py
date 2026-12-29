@@ -18,6 +18,7 @@ import json
 import os
 from collections.abc import Callable
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -27,6 +28,11 @@ from playwright.sync_api import TimeoutError as TookTooLong
 from browserpilot.browser import LockedPage, locked_browser
 from browserpilot.checks import Check, LastPage, Line, compare, differences, read_number, read_price
 from browserpilot.wanted import Wanted
+
+
+# Somebody may watch the robot, like the web app. Called after every step with the report so far
+# and the folder with the pictures. Every thread has its own watcher, or none.
+watcher: ContextVar[Callable[["Report", Path], None] | None] = ContextVar("watcher", default=None)
 
 
 class Stopped(Exception):
@@ -42,6 +48,11 @@ class Supplier:
     site: str
     customer_no: str
     password: str = field(repr=False)  # never shown when this object is printed
+    remembered_as: str = ""            # under this name the way is remembered; normally the address
+
+    @property
+    def memory(self) -> str:
+        return self.remembered_as or self.site
 
     @classmethod
     def from_settings(cls) -> "Supplier":
@@ -298,6 +309,8 @@ class Robot:
             raise Lost("The page is not built as I expected. Did the website change?") from problem
         finally:
             self.take_picture(name)
+            if watch := watcher.get():
+                watch(self.report, self.folder)
 
     def take_picture(self, name: str) -> None:
         file = f"{len(self.report.pictures) + 1}-{name.lower().replace(' ', '-')}.png"

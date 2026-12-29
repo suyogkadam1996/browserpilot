@@ -72,24 +72,25 @@ def euro(amount: Decimal) -> str:
     return f"{amount:,.2f}".translate(str.maketrans(",.", ".,")) + " EUR"
 
 
-def create_site(lose_answers: bool = False, look: str = "old", trick: str | None = None) -> FastAPI:
+def create_site(lose_answers: bool = False, look: str = "old", trick: str | None = None,
+                shop: tuple[dict, dict] | None = None) -> FastAPI:
     """lose_answers: for a drill. Orders arrive, but the customer sees an error page.
     look: how the website looks today, see looks.py.
-    trick: a trap for robots with an AI, see tricks.py."""
+    trick: a trap for robots with an AI, see tricks.py.
+    shop: articles and customers of a running website, so a new look keeps its orders."""
     site = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)  # an old site has no API
     pages = Jinja2Templates(directory=PAGES)
     pages.env.filters["euro"] = euro
     today = {**LOOKS, **EXAM_LOOKS}[look]
     pages.env.globals.update(look=today, w=today.words, f=today.fields, trick={**TRICKS, **EXAM_TRICKS}.get(trick))
 
-    articles = _articles()
-    customers = {"10482": Customer("OakRoom Furniture", "oakroom-demo",
-                                   "OakRoom Furniture, Warehouse 2, Industriestr. 8, 78462 Konstanz")}
+    articles, customers = shop or (_articles(), {"10482": Customer(
+        "OakRoom Furniture", "oakroom-demo", "OakRoom Furniture, Warehouse 2, Industriestr. 8, 78462 Konstanz")})
     sessions: dict[str, Customer] = {}
     # The tests look in here to see what really arrived at the supplier.
     site.state.articles, site.state.customers = articles, customers
     site.state.lose_answers = lose_answers
-    site.state.look = look
+    site.state.look, site.state.trick = look, trick
     site.state.stolen = []  # passwords that somebody typed into the trick form
 
     def customer_of(request: Request) -> Customer | None:

@@ -60,29 +60,34 @@ def create_tables(conn: psycopg.Connection) -> None:
 
 
 class Book:
-    def __init__(self, conn: psycopg.Connection):
-        self.conn = conn
+    """visitor: in the public demo, everybody has an own book. Otherwise it is empty."""
+
+    def __init__(self, conn: psycopg.Connection, visitor: str = ""):
+        self.conn, self.visitor = conn, visitor
 
     # --- Reading ------------------------------------------------------------------------
 
     def find(self, number: int) -> Purchase:
-        row = self.conn.execute("SELECT * FROM purchases WHERE id = %s", [number]).fetchone()
+        row = self.conn.execute("SELECT * FROM purchases WHERE id = %s AND visitor = %s",
+                                [number, self.visitor]).fetchone()
         if row is None:
             raise NotPossible(f"There is no purchase {number}.")
         return _purchase(row)
 
     def all(self) -> list[Purchase]:
-        return [_purchase(row) for row in self.conn.execute("SELECT * FROM purchases ORDER BY id")]
+        return [_purchase(row) for row in self.conn.execute(
+            "SELECT * FROM purchases WHERE visitor = %s ORDER BY id", [self.visitor])]
 
     def picture(self, number: int) -> bytes | None:
-        row = self.conn.execute("SELECT picture FROM purchases WHERE id = %s", [number]).fetchone()
+        row = self.conn.execute("SELECT picture FROM purchases WHERE id = %s AND visitor = %s",
+                                [number, self.visitor]).fetchone()
         return row and row["picture"]
 
     def refuse_a_second(self, reference: str) -> None:
         """Stop early if this need is already being bought. The index in the database is the real guard."""
         row = self.conn.execute(
-            "SELECT id, status FROM purchases WHERE reference = %s AND status NOT IN ('stopped', 'rejected')",
-            [reference]).fetchone()
+            "SELECT id, status FROM purchases WHERE reference = %s AND visitor = %s "
+            "AND status NOT IN ('stopped', 'rejected')", [reference, self.visitor]).fetchone()
         if row:
             raise NotPossible(f"Purchase {row['id']} already exists for {reference} ({row['status']}).")
 
@@ -98,10 +103,10 @@ class Book:
         """Write down what the robot prepared. With a reason it is 'stopped', otherwise 'waiting'."""
         try:
             row = self.conn.execute(
-                "INSERT INTO purchases (reference, wanted, status, reason, page, picture, robot, notes) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                "INSERT INTO purchases (reference, wanted, status, reason, page, picture, robot, notes, visitor) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                 [wanted.reference, _json(wanted), "stopped" if reason else "waiting", reason,
-                 page and _json(page), picture, robot, Json(notes or [])]).fetchone()
+                 page and _json(page), picture, robot, Json(notes or []), self.visitor]).fetchone()
         except psycopg.errors.UniqueViolation:
             self.refuse_a_second(wanted.reference)
             raise
@@ -137,8 +142,9 @@ class Book:
         expected = [expected] if isinstance(expected, str) else list(expected)
         # `also` is always one of the fixed texts above, never something a user typed.
         done = self.conn.execute(
-            f"UPDATE purchases SET status = %s, {also} WHERE id = %s AND status = ANY(%s) RETURNING id",
-            [status, *values, number, expected]).fetchone()
+            f"UPDATE purchases SET status = %s, {also} "
+            "WHERE id = %s AND visitor = %s AND status = ANY(%s) RETURNING id",
+            [status, *values, number, self.visitor, expected]).fetchone()
         if not done:
             raise NotPossible(f"Purchase {number} is '{self.find(number).status}', so this is not possible.")
 

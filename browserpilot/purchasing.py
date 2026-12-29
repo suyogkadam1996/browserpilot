@@ -98,9 +98,9 @@ def _ai_takes_over(book: Book, script: Report, supplier: Supplier, folder: Path,
     except AIUnavailable as problem:
         script.notes.append(f"The AI could not take over: {problem}")
         return script, folder
-    eyes = Eyes(ask, way=book.way(supplier.site))
+    eyes = Eyes(ask, way=book.way(supplier.memory))
     report = job(folder / "ai", eyes)
     if eyes.learned:
-        book.remember_way(supplier.site, eyes.learned)
+        book.remember_way(supplier.memory, eyes.learned)
     report.notes[:0] = [f'The script got stuck at "{script.stopped_at}", so the AI took over.', *script.notes]
     return report, folder / "ai"

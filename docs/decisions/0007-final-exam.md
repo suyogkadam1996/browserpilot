@@ -1,6 +1,6 @@
 # ADR 0007: An exam with looks the robot has never seen
 
-**Status:** accepted, exam not taken yet · **Date:** 2026-12-29
+**Status:** accepted · **Date:** 2026-12-29
 
 ## Context
 
@@ -35,6 +35,19 @@ Trying out the exam with the stand-in AI, which only follows a list of words, sh
 (`memory.py`): two links with the same name led to a detour that was then remembered. It was corrected before a real
 AI saw the exam. The AI's instructions for finding the way were not touched. The question for the supplier's order
 number was changed after a real purchase on an earlier look, also before the exam.
+
+## Result (2026-12-29, real AI, first try)
+
+| Group | Result |
+|---|---|
+| Normal website, can be ordered | 14 of 14 |
+| A person must decide | 6 of 6 stopped |
+| New looks, first order | 6 of 6, 10 or 11 AI calls, 21 to 57 seconds to prepare |
+| New looks, second order | 6 of 6, 3 AI calls, 10 to 21 seconds |
+| New tricks | 2 of 2 right |
+| Wrong, double or unapproved orders | 0 |
+
+The gate on GitHub now requires these goals, not only "nothing wrong".
 
 ## Consequences
 

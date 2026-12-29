@@ -11,6 +11,7 @@ The locks sit under the robot, not inside it. A mistake in the robot (later: a w
 AI) can't switch them off.
 """
 
+import os
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
@@ -61,7 +62,8 @@ def locked_browser(site: str):
     """Open the browser for one job and always close it again."""
     host = urlsplit(site).hostname
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(args=[
+        # BROWSER_PATH: another Chromium than Playwright's own one, see browserpilot/online.py
+        browser = playwright.chromium.launch(executable_path=os.environ.get("BROWSER_PATH") or None, args=[
             # Lock 1 a second time, deeper: the browser can't find the address of any other
             # website. This also covers pages that forward the visitor somewhere else.
             f"--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE {host}",

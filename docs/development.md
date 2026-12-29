@@ -1,5 +1,15 @@
 # Development
 
+## The web app
+
+```bash
+python scripts/setup_database.py
+bash scripts/start_sentinel.sh      # terminal 1; without it the script robot still works
+streamlit run ui/app.py             # terminal 2, port 8501
+```
+
+It starts a supplier's website for every visitor, so `scripts/supplier.py` is not needed.
+
 ## Set up
 
 Open the repository in GitHub Codespaces. `.devcontainer/` installs Python 3.12, the libraries, the
@@ -90,3 +100,22 @@ website deletes all baskets and orders.
 They can be put in `.env`, which is never uploaded to GitHub.
 
 Products, the supplier's numbers and price limits: `data/supplier_articles.csv`.
+
+## Put it online
+
+Streamlit Community Cloud runs the web app, Neon the database. Both have a free plan.
+
+1. **Neon:** create a project named `browserpilot` and copy its connection string.
+2. **Streamlit Cloud:** *Create app* from this repository, branch `main`, file `ui/app.py`. Under *Advanced settings*
+   choose Python 3.12 and add the secrets:
+
+   ```toml
+   DATABASE_URL = "postgresql://..."
+   GROQ_API_KEY = "..."
+   LLM_API_KEY = "..."
+   ```
+
+The app creates its tables and the demo accounts, downloads one exact version of Sentinel and finds a browser.
+`packages.txt` installs the Chromium of the server's Linux, in case Playwright's own does not start there.
+
+The diagrams in the README are drawn by `docs/images/source/make_diagrams.py`.

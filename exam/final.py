@@ -90,7 +90,7 @@ def new_book() -> Book:
         pass
     main.close()
     conn = connect(os.environ["DATABASE_URL"].rpartition("/")[0] + "/browserpilot_exam")
-    conn.execute("DROP TABLE IF EXISTS purchases, ways")
+    conn.execute("DROP TABLE IF EXISTS purchases, ways, users")
     create_tables(conn)
     return Book(conn)
 

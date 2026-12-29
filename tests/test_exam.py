@@ -140,4 +140,5 @@ def test_the_gate():
     """Runs on GitHub: nobody may change the robot's instructions and keep the old marks."""
     results = final.load()
     assert results["fingerprint"] == final.fingerprint(), "take the exam again: python scripts/exam.py --restart"
-    assert not any(mark["outcome"] == "WRONG" for mark in results["marks"].values())
+    assert set(results["marks"]) == set(final.names()), "the exam is not finished"
+    assert [goal.name for goal in final.summary(results["marks"]) if not goal.reached] == []
